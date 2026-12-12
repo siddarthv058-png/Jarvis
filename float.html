@@ -98,7 +98,7 @@ textarea{background:#06141a;color:var(--text);border:1px solid #1d4a54;border-ra
   <label>YouTube links (one per line, optional)<textarea id="yl" rows="3" placeholder="https://youtu.be/..."></textarea></label>
   <label>YouTube API key (optional, makes search reliable)<input id="yk" type="text" placeholder="paste key here"></label>
   <label><span>Camera alignment: <b>60</b> px</span><input id="cam" type="range" min="-120" max="120" value="60"></label>
-  <label><span>Zoom: <b>1</b>x</span><input id="zoom" type="range" min="1" max="2" step="0.05" value="1"></label>
+  <label><span>Zoom: <b>0.65</b>x (lower = wider view)</span><input id="zoom" type="range" min="0.5" max="2" step="0.05" value="0.65"></label>
   <label><span>Screen size: <b>0.8</b>x</span><input id="ps" type="range" min="0.3" max="1.5" step="0.05" value="0.8"></label>
   <label><span>Screen depth: <b>12</b> px</span><input id="pd" type="range" min="-60" max="60" value="12"></label>
   <label><span>Anchor tuning: <b>1.2</b></span><input id="k" type="range" min="0.6" max="2.4" step="0.1" value="1.2"></label>
@@ -117,7 +117,7 @@ var PANEL='<div class="panel"><div class="side" data-drag><b>JARVIS</b><div clas
 '<div class="page p-lib"><div class="clock sm">Videos</div><div class="list"></div><div class="bar"><div class="btn" data-act="add">Add videos</div><div class="btn" data-act="more">More</div><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-yt"><div class="sbox" data-act="kb"><span class="sq">Open Keyboard and type</span></div><div class="list yres"><small>Search results appear here.</small></div><div class="bar"><div class="btn" data-act="kb">Keyboard</div><div class="btn" data-act="ytgo">Search</div><div class="btn" data-act="paste">Paste link</div><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-wg"><div class="clock sm">Widgets</div><div class="wr"><div class="btn" data-act="w:weather">Weather</div><div class="btn" data-act="w:timer">Timer</div><div class="btn" data-act="w:alarm">Alarm</div><div class="btn" data-act="w:notes">Notes</div><div class="btn" data-act="w:cal">Calendar</div></div><div class="sr"><span>Widget size</span><div class="btn" data-act="ws-">-</div><div class="btn" data-act="ws+">+</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
-'<div class="page p-set"><div class="clock sm">Settings</div>'+row('Camera align','cs','sv-cs')+row('Screen depth','pd','sv-pd')+row('Zoom','zm','sv-zm')+'<div class="sr"><span>Detect <b class="sv-det">Off</b></span><div class="btn" data-act="det">Toggle</div><span>Bed <b class="sv-bed">Off</b></span><div class="btn" data-act="bed">Toggle</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
+'<div class="page p-set"><div class="clock sm">Settings</div>'+row('Camera align','cs','sv-cs')+row('Screen depth','pd','sv-pd')+row('Zoom','zm','sv-zm').replace(/<\/div>$/,'<div class="btn" data-act="zfit">Fit</div></div>')+'<div class="sr"><span>Detect <b class="sv-det">Off</b></span><div class="btn" data-act="det">Toggle</div><span>Bed <b class="sv-bed">Off</b></span><div class="btn" data-act="bed">Toggle</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-video"><canvas width="640" height="360"></canvas><div class="yt"><div class="ytwait">Ad is playing. Please wait...</div></div><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="back">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><div class="btn" data-act="save">Save</div><div class="btn" data-act="v3d">3D: Off</div><small class="tm"></small></div></div></div>'+
 '<i class="grip" data-resize="tl"></i><i class="grip" data-resize="tr"></i><i class="grip" data-resize="bl"></i><i class="grip" data-resize="br"></i></div>';
 function kbdHTML(){var h='<div class="kb"><div class="kbar" data-kdrag><span class="kt">type here</span><div class="btn" data-act="ks-">-</div><div class="btn" data-act="ks+">+</div><div class="btn" data-act="kb">Close</div></div>';
@@ -226,7 +226,7 @@ vid.onended=function(){nav(1)};
 function size(d){ps=Math.max(.3,Math.min(1.5,ps+d));stage.style.setProperty('--ps',ps)}
 function run(a){
  var m=/^(cs|pd|zm)([+-])$/.exec(a);
- if(m){var sg=m[2]==='+'?1:-1;if(m[1]==='cs')CS=cl(CS+sg*2,-300,300);else if(m[1]==='pd')PD=cl(PD+sg,-100,100);else Z=cl(Math.round((Z+sg*.02)*100)/100,1,2.5);applyEyes();return}
+ if(m){var sg=m[2]==='+'?1:-1;if(m[1]==='cs')CS=cl(CS+sg*2,-300,300);else if(m[1]==='pd')PD=cl(PD+sg,-100,100);else Z=cl(Math.round((Z+sg*.02)*100)/100,.4,2.5);applyEyes();return}
  if(a==='set'){page('set');applyEyes();return}
  var mt=/^t([+-])(\d)$/.exec(a);if(mt){tLeft=Math.max(0,tLeft+(mt[1]==='+'?1:-1)*mt[2]*60);sec();return}
  if(a==='home'){page('home');mPause()}
@@ -240,6 +240,7 @@ function run(a){
  else if(a==='more'){lp++;render()}
  else if(a==='kb')stage.classList.toggle('kbd');
  else if(a==='wg')page('wg');
+ else if(a==='zfit'){var zv=eyes[0].el.querySelector('video.cam'),ze=eyes[0].el;if(zv.videoWidth){Z=cl(Math.round(ze.clientWidth*zv.videoHeight/(ze.clientHeight*zv.videoWidth)*100)/100,.4,2.5);applyEyes()}}
  else if(/^wx?:/.test(a)){var id=a.split(':')[1],w=Wf(id);w.on=!w.on;all('.wd[data-w="'+id+'"]',function(n){n.classList.toggle('on',w.on)});if(w.on&&id==='weather')weather();if(id==='cal')calR()}
  else if(a==='ws-'||a==='ws+'){wsz=cl(wsz+(a==='ws+'?.1:-.1),.5,2);stage.style.setProperty('--ws',wsz)}
  else if(a==='wref')weather();
