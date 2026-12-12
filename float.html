@@ -49,6 +49,10 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--hud);border-radius:.5em}
 .bar{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;font-size:.85em}
 .bar small{opacity:.8}
+textarea{background:#06141a;color:var(--text);border:1px solid #1d4a54;border-radius:4px;padding:6px;font:inherit}
+.yt{display:none;flex:1;min-height:0;position:relative;background:#000;border-radius:.5em;overflow:hidden}
+.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+#stage[data-kind=yt] .yt{display:block}#stage[data-kind=yt] .p-video canvas{display:none}
 .grip{position:absolute;width:2.4em;height:2.4em;border:0 solid var(--hud)}
 .grip[data-resize=tl]{left:0;top:0;border-left-width:.2em;border-top-width:.2em;border-top-left-radius:.9em}
 .grip[data-resize=tr]{right:0;top:0;border-right-width:.2em;border-top-width:.2em;border-top-right-radius:.9em}
@@ -67,6 +71,7 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
   <h1>Floating Screen VR</h1>
   <p>A floating screen in your room, controlled with a Bluetooth mouse. Left click presses buttons. Drag the left sidebar to move the screen, drag any corner to resize like a window, or use the wheel. Right click brings it back in front. Open in Chrome, landscape.</p>
   <label>Add videos from your phone<input id="vf" type="file" accept="video/*" multiple></label>
+  <label>YouTube links (one per line, optional)<textarea id="yl" rows="3" placeholder="https://youtu.be/..."></textarea></label>
   <label class="row"><input id="gzc" type="checkbox"> Also select by looking (gaze)</label>
   <label><span>Camera alignment: <b>0</b> px</span><input id="cam" type="range" min="-120" max="120" value="0"></label>
   <label><span>Zoom: <b>1.2</b>x</span><input id="zoom" type="range" min="1" max="2" step="0.05" value="1.2"></label>
@@ -87,7 +92,7 @@ var PANEL='<div class="panel"><div class="side" data-drag><b>JARVIS</b><small>dr
 '<div class="main"><div class="page p-home"><div class="clock">--:--</div><div class="date"></div><div class="tiles"><div class="tile" data-act="lib">Videos<small class="vc">0 videos</small></div><div class="tile">Battery<small class="bat">--</small></div><div class="tile" data-act="recenter">Recenter<small>bring back in front</small></div></div></div>'+
 '<div class="page p-lib"><div class="clock sm">Videos</div><div class="list"></div><div class="bar"><div class="btn" data-act="add">Add videos</div><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-set"><div class="clock sm">Settings</div>'+row('Camera align','cs','sv-cs')+row('Screen depth','pd','sv-pd')+row('Zoom','zm','sv-zm')+'<div class="sr"><span>Screen size</span><div class="btn" data-act="smaller">-</div><div class="btn" data-act="bigger">+</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
-'<div class="page p-video"><canvas width="640" height="360"></canvas><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="lib">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><small class="tm"></small></div></div></div>'+
+'<div class="page p-video"><canvas width="640" height="360"></canvas><div class="yt"></div><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="lib">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><small class="tm"></small></div></div></div>'+
 '<i class="grip" data-resize="tl"></i><i class="grip" data-resize="tr"></i><i class="grip" data-resize="bl"></i><i class="grip" data-resize="br"></i></div>';
 var eyes=[];
 for(var i=0;i<2;i++){var e=document.createElement('div');e.className='eye';
@@ -96,17 +101,34 @@ for(var i=0;i<2;i++){var e=document.createElement('div');e.className='eye';
 function all(c,fn){[].forEach.call(stage.querySelectorAll(c),fn)}
 function set(c,t){all(c,function(n){n.textContent=t})}
 var vid=document.createElement('video');vid.playsInline=true;
-var list=[],cur=-1,ps=.8,K=1.2,Z=1.2,HS=.9,pYaw=0,pPitch=0,batt=null,CS=0,PD=12;
+var list=[],cur=-1,ps=.8,K=1.2,Z=1.2,HS=.9,pYaw=0,pPitch=0,batt=null,CS=0,PD=12,kind='file',ytp=[],ytLoading=false;
 function cl(v,a,b){return Math.max(a,Math.min(b,v))}
 function applyEyes(){eyes[0].el.style.setProperty('--pd',PD+'px');eyes[1].el.style.setProperty('--pd',(-PD)+'px');
  eyes[0].el.style.setProperty('--cshift',(CS/2)+'px');eyes[1].el.style.setProperty('--cshift',(-CS/2)+'px');
- stage.style.setProperty('--zoom',Z);set('.sv-cs',CS);set('.sv-pd',PD);set('.sv-zm',Z.toFixed(2))}
+ stage.style.setProperty('--zoom',Z);set('.sv-cs',CS);set('.sv-pd',PD);set('.sv-zm',Z.toFixed(2));placeCur()}
 function esc(s){return s.replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
 function render(){var h='';list.slice(0,6).forEach(function(v,i){h+='<div class="btn" data-act="play:'+i+'">'+esc(v.name)+'</div>'});
  if(!h)h='<small>No videos yet. Choose Add videos.</small>';all('.list',function(n){n.innerHTML=h});set('.vc',list.length+' videos')}
 $('vf').onchange=function(ev){var f=ev.target.files;for(var i=0;i<f.length;i++)list.push({name:f[i].name,url:URL.createObjectURL(f[i])});ev.target.value='';render()};
 function page(p){stage.dataset.page=p}
-function play(i){if(!list[i])return;cur=i;vid.src=list[i].url;vid.play();page('video')}
+function ytStart(id){
+ if(!window.YT||!YT.Player){window.onYouTubeIframeAPIReady=function(){ytStart(id)};if(!ytLoading){ytLoading=true;var sc=document.createElement('script');sc.src='https://www.youtube.com/iframe_api';document.head.appendChild(sc)}return}
+ if(ytp.length){ytp.forEach(function(q){q.loadVideoById(id)});return}
+ eyes.forEach(function(e,i){var d=document.createElement('div');e.el.querySelector('.yt').appendChild(d);
+  ytp[i]=new YT.Player(d,{width:'100%',height:'100%',videoId:id,playerVars:{controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,autoplay:1},
+   events:{onReady:function(ev){if(i)ev.target.mute();ev.target.playVideo()},onStateChange:function(ev){if(i===0&&ev.data===0)nav(1)},onError:function(){set('.tm','This video cannot be embedded')}}})})}
+function addYT(t){t.split(/\s+/).forEach(function(u){var m=/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/.exec(u);if(!m)return;var it={name:'YouTube '+m[1],yt:m[1]};list.push(it);
+ try{fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+m[1])).then(function(r){return r.json()}).then(function(j){it.name='YT: '+j.title;render()}).catch(function(){})}catch(e){}})}
+function ytOn(){return kind==='yt'&&ytp.length===2&&ytp[0].getPlayerState&&ytp[1].getPlayerState}
+function mDur(){return ytOn()?ytp[0].getDuration():(kind==='yt'?0:vid.duration)}
+function mCur(){return ytOn()?ytp[0].getCurrentTime():(kind==='yt'?0:vid.currentTime)}
+function mToggle(){if(kind==='yt'){if(!ytOn())return;var pl=ytp[0].getPlayerState()===1;ytp.forEach(function(q){pl?q.pauseVideo():q.playVideo()})}else vid.paused?vid.play():vid.pause()}
+function mPause(){if(kind==='yt'){ytp.forEach(function(q){q.pauseVideo&&q.pauseVideo()})}else vid.pause()}
+function mSeek(f){if(kind==='yt'){var t=mDur()*f;ytp.forEach(function(q){q.seekTo(t,true)})}else vid.currentTime=vid.duration*f}
+function mVol(d){if(kind==='yt'){if(ytOn())ytp[0].setVolume(cl(ytp[0].getVolume()+d*100,0,100))}else vid.volume=cl(vid.volume+d,0,1)}
+function mVolNow(){return ytOn()?ytp[0].getVolume():Math.round(vid.volume*100)}
+function play(i){var v=list[i];if(!v)return;mPause();cur=i;page('video');stage.dataset.kind=v.yt?'yt':'file';
+ if(v.yt){kind='yt';vid.pause();ytStart(v.yt)}else{kind='file';vid.src=v.url;vid.play()}}
 function nav(d){if(list.length)play((cur+d+list.length)%list.length)}
 vid.onended=function(){nav(1)};
 function size(d){ps=Math.max(.3,Math.min(1.5,ps+d));stage.style.setProperty('--ps',ps)}
@@ -114,36 +136,38 @@ function run(a){
  var m=/^(cs|pd|zm)([+-])$/.exec(a);
  if(m){var sg=m[2]==='+'?1:-1;if(m[1]==='cs')CS=cl(CS+sg*2,-300,300);else if(m[1]==='pd')PD=cl(PD+sg,-100,100);else Z=cl(Math.round((Z+sg*.02)*100)/100,1,2.5);applyEyes();return}
  if(a==='set'){page('set');applyEyes();return}
- if(a==='home'){page('home');vid.pause()}
- else if(a==='lib'){page('lib');vid.pause()}
+ if(a==='home'){page('home');mPause()}
+ else if(a==='lib'){page('lib');mPause()}
  else if(a==='add')$('vf').click();
  else if(a.indexOf('play:')===0)play(+a.slice(5));
- else if(a==='pp'){vid.paused?vid.play():vid.pause()}
+ else if(a==='pp')mToggle();
  else if(a==='prev')nav(-1);else if(a==='next')nav(1);
- else if(a==='vm')vid.volume=Math.max(0,vid.volume-.1);
- else if(a==='vp')vid.volume=Math.min(1,vid.volume+.1);
+ else if(a==='vm')mVol(-.1);
+ else if(a==='vp')mVol(.1);
  else if(a==='smaller')size(-.1);else if(a==='bigger')size(.1);
  else if(a==='recenter'){pYaw=pPitch=0;recenter()}}
 function fmt(s){return Math.floor(s/60)+':'+('0'+Math.floor(s%60)).slice(-2)}
 function tick(){var d=new Date();set('.clock:not(.sm)',d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
  set('.date',d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'}));
  set('.bat',batt?Math.round(batt.level*100)+'%'+(batt.charging?' charging':''):'n/a')}
-function vui(){if(vid.duration){var f=vid.currentTime/vid.duration*100+'%';all('.fill',function(n){n.style.width=f});
- set('.tm',fmt(vid.currentTime)+' / '+fmt(vid.duration)+'  vol '+Math.round(vid.volume*100))}}
+function vui(){var du=mDur();if(du){var cu=mCur(),f=cu/du*100+'%';all('.fill',function(n){n.style.width=f});set('.tm',fmt(cu)+' / '+fmt(du)+'  vol '+mVolNow())}
+ if(ytOn()){try{var a=ytp[0],b=ytp[1],s0=a.getPlayerState(),s1=b.getPlayerState();
+  if(s0===1&&s1!==1)b.playVideo();else if(s0===2&&s1===1)b.pauseVideo();
+  if(s0===1&&s1===1&&Math.abs(a.getCurrentTime()-b.getCurrentTime())>.3)b.seekTo(a.getCurrentTime()+.15,true)}catch(e){}}}
 function Rx(t){var c=Math.cos(t),s=Math.sin(t);return[1,0,0,0,c,-s,0,s,c]}
 function Ry(t){var c=Math.cos(t),s=Math.sin(t);return[c,0,s,0,1,0,-s,0,c]}
 function Rz(t){var c=Math.cos(t),s=Math.sin(t);return[c,-s,0,s,c,0,0,0,1]}
 function mul(a,b){var r=[];for(var i=0;i<3;i++)for(var j=0;j<3;j++)r[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j];return r}
-var ang={a:0,b:0,g:0},have=false,yawRef=0;
+var ang={a:0,b:0,g:0},have=false,Rref=[1,0,0,0,1,0,0,0,1];
 function camR(){var o=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*D;
  return mul(mul(mul(mul(Ry(ang.a*D),Rx(ang.b*D)),Rz(-ang.g*D)),Rx(-Math.PI/2)),Rz(-o))}
-function recenter(){var R=camR();yawRef=Math.atan2(R[2],R[8])}
+function recenter(){Rref=camR()}
 window.addEventListener('deviceorientation',function(ev){if(ev.alpha==null)return;ang.a=ev.alpha;ang.b=ev.beta;ang.g=ev.gamma;if(!have){have=true;recenter()}},true);
 function frame(){
- if(have){var R=camR(),T=[R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]],W=mul(mul(T,Ry(yawRef+pYaw)),Rx(pPitch));
+ if(have){var R=camR(),T=[R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]],W=mul(mul(mul(T,Rref),Ry(pYaw)),Rx(pPitch));
   var m=[W[0],-W[3],W[6],0,-W[1],W[4],-W[7],0,W[2],-W[5],W[8],0,0,0,0,1],tf='translateZ(var(--P)) matrix3d('+m.join(',')+')';
   eyes.forEach(function(e){e.world.style.transform=tf})}
- if(stage.dataset.page==='video'&&vid.readyState>=2){var vw=vid.videoWidth,vh=vid.videoHeight,s=Math.min(640/vw,360/vh),w=vw*s,h=vh*s;
+ if(stage.dataset.page==='video'&&kind==='file'&&vid.readyState>=2){var vw=vid.videoWidth,vh=vid.videoHeight,s=Math.min(640/vw,360/vh),w=vw*s,h=vh*s;
   eyes.forEach(function(e){e.cx.fillStyle='#000';e.cx.fillRect(0,0,640,360);e.cx.drawImage(vid,(640-w)/2,(360-h)/2,w,h)})}
  requestAnimationFrame(frame)}
 /* mouse: the whole phone screen maps onto one eye, cursor drawn in both eyes */
@@ -151,8 +175,9 @@ var mx=0,my=0,drag=null,dragC='',rt=null;
 function on(){return stage.style.display==='flex'}
 function Ppx(){return innerHeight*K*Z}
 function dpx(){return Math.min(innerHeight,innerWidth/2)*HS}
+function placeCur(){eyes[0].cur.style.left=mx+'px';eyes[0].cur.style.top=my+'px';eyes[1].cur.style.left=(mx-2*PD)+'px';eyes[1].cur.style.top=my+'px'}
 function setM(e){var nx=e.clientX/2,ny=e.clientY,d=[nx-mx,ny-my];mx=nx;my=ny;
- eyes.forEach(function(x){x.cur.style.left=mx+'px';x.cur.style.top=my+'px'});return d}
+ placeCur();return d}
 function hit(x,y){x=x==null?mx:x;y=y==null?my:y;var L=eyes[0].el,q=['[data-resize]','[data-act]','[data-seek]','[data-drag]'];
  for(var i=0;i<q.length;i++){var n=L.querySelectorAll(q[i]),b=null,ba=1e12;
   for(var j=0;j<n.length;j++){var r=n[j].getBoundingClientRect();if(r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom&&r.width*r.height<ba){b=n[j];ba=r.width*r.height}}
@@ -162,10 +187,9 @@ function nm(h){return h?(h.getAttribute('data-act')||h.getAttribute('data-resize
 function dbg(t){eyes.forEach(function(x){x.dbg.textContent=t})}
 function hover(){all('.hv',function(x){x.classList.remove('hv')});var a=hit();
  if(a&&(a.hasAttribute('data-act')||a.hasAttribute('data-resize'))){var k=a.hasAttribute('data-act')?'data-act':'data-resize';all('['+k+'="'+a.getAttribute(k)+'"]',function(x){x.classList.add('hv')})}}
-function seek(){var r=eyes[0].el.querySelector('.seek').getBoundingClientRect();
- if(vid.duration)vid.currentTime=vid.duration*Math.max(0,Math.min(1,(mx-r.left)/r.width))}
+function seek(){var r=eyes[0].el.querySelector('.seek').getBoundingClientRect();if(mDur())mSeek(cl((mx-r.left)/r.width,0,1))}
 document.addEventListener('pointermove',function(e){if(!on()||e.pointerType==='touch')return;stage.classList.add('mouse');var d=setM(e);dbg('mouse '+Math.round(mx)+','+Math.round(my)+' over: '+nm(hit()));
- if(drag==='move'){pYaw-=d[0]/Ppx();pPitch=Math.max(-1,Math.min(1,pPitch-d[1]/Ppx()))}
+ if(drag==='move'){pYaw-=d[0]/Ppx();pPitch=cl(pPitch-d[1]/Ppx(),-1.5,1.5)}
  else if(drag==='size'){var sx=/r/.test(dragC)?1:-1,sy=/b/.test(dragC)?1:-1,dw=(sx*d[0]+sy*d[1]*16/9)/2,np=Math.max(.3,Math.min(1.5,ps+dw/dpx())),aw=(np-ps)*dpx();
   ps=np;stage.style.setProperty('--ps',ps);pYaw-=sx*aw/2/Ppx();pPitch-=sy*aw*9/16/2/Ppx()}
  else if(drag==='seek')seek();else hover()},true);
@@ -192,7 +216,7 @@ $('go').onclick=async function(){
  HS=1;K=+$('k').value;Z=+$('zoom').value;ps=+$('ps').value;
  stage.style.setProperty('--hs',HS);stage.style.setProperty('--k',K);stage.style.setProperty('--zoom',Z);stage.style.setProperty('--ps',ps);
  CS=+$('cam').value;PD=+$('pd').value;applyEyes();
- $('start').style.display='none';stage.style.display='flex';render();
+ $('start').style.display='none';stage.style.display='flex';addYT($('yl').value);render();
  try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}
  try{await navigator.wakeLock.request('screen')}catch(e){}
  try{if(navigator.getBattery)batt=await navigator.getBattery()}catch(e){}
