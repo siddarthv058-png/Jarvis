@@ -110,11 +110,18 @@ textarea{background:#06141a;color:var(--text);border:1px solid #1d4a54;border-ra
 #stage[data-page=m3d] .panel{background:transparent}
 #stage.full[data-page=m3d] .panel{width:calc(var(--d)*var(--ps,.8)*1.35)}
 #stage.full[data-page=m3d] .side{display:none}
+#stage.multi .wd.sc{display:flex}
+.wd.sc{width:calc(var(--d)*var(--ps,.8)*.8);font-size:calc(var(--d)*var(--ps,.8)*.025)}
+.sbody{aspect-ratio:16/9;position:relative;background:#000;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden}
+.sbody iframe,.sbody video,.sbody img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border:0;pointer-events:none}
+#stage[data-page=game] .p-game{display:flex}
+.gg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:.4em}
+.gc{display:flex;align-items:center;justify-content:center;font-size:2em;padding:0;min-height:0}
 </style>
 </head>
 <body>
 <div id="start">
-  <h1>Floating Screen VR</h1><small style="color:#9fd9df">build: hands-4</small>
+  <h1>Floating Screen VR</h1><small style="color:#9fd9df">build: hands-6</small>
   <p>A floating screen in your room, controlled with a Bluetooth mouse. Left click presses buttons. Drag the left sidebar to move the screen, drag any corner to resize like a window, or use the wheel. Right click brings it back in front. Open in Chrome, landscape.</p>
   <label>Choose videos and photos (select all before wearing the VR box)<input id="vf" type="file" accept="video/*,image/*" multiple></label>
   <label>3D model (.glb, optional)<input id="mf" type="file"></label>
@@ -136,13 +143,13 @@ var $=function(i){return document.getElementById(i)};
 var stage=$('stage'),err=$('err'),D=Math.PI/180;
 [].forEach.call(document.querySelectorAll('input[type=range]'),function(i){var b=i.parentNode.querySelector('b');i.oninput=function(){b.textContent=i.value}});
 function row(l,c,cls){return '<div class="sr"><span>'+l+' <b class="'+cls+'"></b></span><div class="btn" data-act="'+c+'-">-</div><div class="btn" data-act="'+c+'+">+</div></div>'}
-var PANEL='<div class="panel"><div class="side" data-drag><b>JARVIS</b><div class="btn" data-act="home">Home</div><div class="btn" data-act="yt">YouTube</div><div class="btn" data-act="lib">Videos</div><div class="btn" data-act="m3d">3D Model</div><div class="btn" data-act="wg">Widgets</div><div class="btn" data-act="kb">Keyboard</div><div class="btn" data-act="set">Settings</div></div>'+
+var PANEL='<div class="panel"><div class="side" data-drag><b>JARVIS</b><div class="btn" data-act="home">Home</div><div class="btn" data-act="yt">YouTube</div><div class="btn" data-act="lib">Videos</div><div class="btn" data-act="m3d">3D Model</div><div class="btn" data-act="games">Games</div><div class="btn" data-act="scr">3 Screens</div><div class="btn" data-act="wg">Widgets</div><div class="btn" data-act="kb">Keyboard</div><div class="btn" data-act="set">Settings</div></div>'+
 '<div class="main"><div class="page p-home"><div class="clock">--:--</div><div class="date"></div><div class="tiles"><div class="tile" data-act="lib">Gallery<small class="vc">0 videos</small></div><div class="tile" data-act="hand">Hand tracking<small class="hst">Off</small></div><div class="tile" data-act="recenter">Recenter<small>bring back in front</small></div></div></div>'+
 '<div class="page p-lib"><div class="clock sm">Videos</div><div class="list"></div><div class="bar"><div class="btn" data-act="add">Add files</div><div class="btn" data-act="more">More</div><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-yt"><div class="sbox" data-act="kb"><span class="sq">Open Keyboard and type</span></div><div class="list yres"><small>Search results appear here.</small></div><div class="bar"><div class="btn" data-act="kb">Keyboard</div><div class="btn" data-act="ytgo">Search</div><div class="btn" data-act="paste">Paste link</div><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-wg"><div class="clock sm">Widgets</div><div class="wr"><div class="btn" data-act="w:weather">Weather</div><div class="btn" data-act="w:timer">Timer</div><div class="btn" data-act="w:alarm">Alarm</div><div class="btn" data-act="w:notes">Notes</div><div class="btn" data-act="w:cal">Calendar</div></div><div class="sr"><span>Widget size</span><div class="btn" data-act="ws-">-</div><div class="btn" data-act="ws+">+</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-set"><div class="clock sm">Settings</div>'+row('Camera align','cs','sv-cs')+row('Screen depth','pd','sv-pd')+row('Zoom','zm','sv-zm').replace(/<\/div>$/,'<div class="btn" data-act="zfit">Fit</div></div>')+'<div class="sr"><span>Detect <b class="sv-det">Off</b></span><div class="btn" data-act="det">Toggle</div><span>Bed <b class="sv-bed">Off</b></span><div class="btn" data-act="bed">Toggle</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
-'<div class="page p-video"><canvas width="640" height="360"></canvas><div class="yt"><div class="ytwait">Ad is playing. Please wait...</div></div><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="back">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><div class="btn" data-act="save">Save</div><div class="btn" data-act="v3d">3D: Off</div><div class="btn" data-act="full">Full</div><small class="tm"></small></div></div><div class="page p-3d"><canvas width="640" height="360"></canvas><small class="m3msg"></small><div class="bar"><div class="btn" data-act="m:l">&#9664;</div><div class="btn" data-act="m:r">&#9654;</div><div class="btn" data-act="m:u">&#9650;</div><div class="btn" data-act="m:d">&#9660;</div><div class="btn" data-act="m:in">Zoom +</div><div class="btn" data-act="m:out">Zoom -</div><div class="btn" data-act="m:spin">Spin</div><div class="btn" data-act="full">Full</div><div class="btn" data-act="home">Back</div></div></div></div>'+
+'<div class="page p-video"><canvas width="640" height="360"></canvas><div class="yt"><div class="ytwait">Ad is playing. Please wait...</div></div><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="back">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><div class="btn" data-act="save">Save</div><div class="btn" data-act="v3d">3D: Off</div><div class="btn" data-act="full">Full</div><small class="tm"></small></div></div><div class="page p-game"><small class="gmsg">Pick a game</small><div class="gg"><div class="btn gc" data-act="g:0"></div><div class="btn gc" data-act="g:1"></div><div class="btn gc" data-act="g:2"></div><div class="btn gc" data-act="g:3"></div><div class="btn gc" data-act="g:4"></div><div class="btn gc" data-act="g:5"></div><div class="btn gc" data-act="g:6"></div><div class="btn gc" data-act="g:7"></div><div class="btn gc" data-act="g:8"></div></div><div class="bar"><div class="btn" data-act="g:z">Zombie Hit</div><div class="btn" data-act="g:x">XO Game</div><div class="btn" data-act="home">Back</div></div></div><div class="page p-3d"><canvas width="640" height="360"></canvas><small class="m3msg"></small><div class="bar"><div class="btn" data-act="m:l">&#9664;</div><div class="btn" data-act="m:r">&#9654;</div><div class="btn" data-act="m:u">&#9650;</div><div class="btn" data-act="m:d">&#9660;</div><div class="btn" data-act="m:in">Zoom +</div><div class="btn" data-act="m:out">Zoom -</div><div class="btn" data-act="m:spin">Spin</div><div class="btn" data-act="full">Full</div><div class="btn" data-act="home">Back</div></div></div></div>'+
 '<i class="grip" data-resize="tl"></i><i class="grip" data-resize="tr"></i><i class="grip" data-resize="bl"></i><i class="grip" data-resize="br"></i></div>';
 function kbdHTML(){var h='<div class="kb"><div class="kbar" data-kdrag><span class="kt">type here</span><div class="btn" data-act="ks-">-</div><div class="btn" data-act="ks+">+</div><div class="btn" data-act="kb">Close</div></div>';
  ['1234567890','qwertyuiop','asdfghjkl','zxcvbnm'].forEach(function(r){h+='<div class="kr">';r.split('').forEach(function(c){h+='<div class="key" data-key="'+c+'">'+c+'</div>'});h+='</div>'});
@@ -155,10 +162,12 @@ var WB={weather:'<div class="big wtmp">--</div><div class="wtx">Tap Refresh</div
  notes:'<div class="wn" data-act="nf">Tap here, then type on the keyboard</div><div class="wr"><div class="btn" data-act="nf">Edit</div></div>',
  cal:'<div class="big calh" style="font-size:1.3em"></div><div class="cg"></div><div class="wr"><div class="btn" data-act="cp">&lt;</div><div class="btn" data-act="cn">&gt;</div></div>'};
 var WWD=WD.map(function(w){return '<div class="world ww"><div class="wd" data-w="'+w[0]+'"><div class="wh" data-wdrag="'+w[0]+'"><b>'+w[1]+'</b><div class="btn" data-act="wx:'+w[0]+'">X</div></div>'+WB[w[0]]+'</div></div>'}).join('');
+var SCR=[0,1].map(function(i){var b=function(a,t){return '<div class="btn" data-act="s'+i+':'+a+'">'+t+'</div>'};return '<div class="world sw"><div class="wd sc"><b>Screen '+(i+2)+'</b><div class="sbody"><small>Play something on the main screen, then press Put here</small></div><div class="wr">'+b('put','Put here')+b('pp','Play/Pause')+b('snd','Sound')+b('x','Clear')+'</div></div></div>'}).join('');
+var sc=[{p:[],v:[]},{p:[],v:[]}];
 var eyes=[];
 for(var i=0;i<2;i++){var e=document.createElement('div');e.className='eye';
- e.innerHTML='<video class="cam" playsinline muted autoplay></video><div class="det"></div><canvas class="hcv"></canvas><div class="stereo"><div class="world">'+PANEL+'</div><div class="world kw">'+KBD+'</div>'+WWD+'</div><i class="hc"></i><svg class="cur" viewBox="0 0 13 20"><path d="M.5.5V16l4-3.8 3 6.8 2.4-1-3-6.7h5.4z" fill="#fff" stroke="#000" stroke-linejoin="round"/></svg><div class="dbg"></div>';
- stage.appendChild(e);var cv=e.querySelector('canvas');eyes.push({el:e,world:e.querySelector('.world'),kw:e.querySelector('.kw'),ww:[].slice.call(e.querySelectorAll('.ww')),hcv:e.querySelector('.hcv'),hc:e.querySelector('.hc'),cx:cv.getContext('2d'),cur:e.querySelector('.cur'),dbg:e.querySelector('.dbg')})}
+ e.innerHTML='<video class="cam" playsinline muted autoplay></video><div class="det"></div><canvas class="hcv"></canvas><div class="stereo"><div class="world">'+PANEL+'</div><div class="world kw">'+KBD+'</div>'+WWD+SCR+'</div><i class="hc"></i><svg class="cur" viewBox="0 0 13 20"><path d="M.5.5V16l4-3.8 3 6.8 2.4-1-3-6.7h5.4z" fill="#fff" stroke="#000" stroke-linejoin="round"/></svg><div class="dbg"></div>';
+ stage.appendChild(e);var cv=e.querySelector('canvas');eyes.push({el:e,world:e.querySelector('.world'),kw:e.querySelector('.kw'),ww:[].slice.call(e.querySelectorAll('.ww')),sw:[].slice.call(e.querySelectorAll('.sw')),hcv:e.querySelector('.hcv'),hc:e.querySelector('.hc'),cx:cv.getContext('2d'),cur:e.querySelector('.cur'),dbg:e.querySelector('.dbg')})}
 function all(c,fn){[].forEach.call(stage.querySelectorAll(c),fn)}
 function set(c,t){all(c,function(n){n.textContent=t})}
 var vid=document.createElement('video');vid.playsInline=true;
@@ -250,7 +259,42 @@ function play(i){var v=list[i];if(!v)return;mPause();cur=i;curYT=v.yt?v:null;goV
 function nav(d){if(list.length)play((cur+d+list.length)%list.length)}
 vid.onended=function(){nav(1)};
 function size(d){ps=Math.max(.3,Math.min(1.5,ps+d));stage.style.setProperty('--ps',ps)}
+function scClear(i){var c=sc[i];c.p.forEach(function(p){if(p.destroy)p.destroy()});c.v.forEach(function(v){v.pause()});c.p=[];c.v=[];c.on=c.snd=false;
+ eyes.forEach(function(e){e.sw[i].querySelector('.sbody').innerHTML=''})}
+function scAct(i,a){var c=sc[i];
+ if(a==='put'){var yt=kind==='yt'&&curYT&&curYT.yt,src=kind==='img'?pic&&pic.src:vid.src,t=mCur()||0;if(!yt&&!src)return;scClear(i);c.on=true;
+  eyes.forEach(function(e,n){var box=e.sw[i].querySelector('.sbody'),el=document.createElement(yt?'div':kind==='img'?'img':'video');box.appendChild(el);
+   if(yt)c.p[n]=new YT.Player(el,{width:'100%',height:'100%',videoId:yt,playerVars:{start:Math.floor(t),autoplay:1,mute:1,controls:0,playsinline:1,rel:0},events:{onReady:function(ev){ev.target.mute();ev.target.playVideo()}}});
+   else{el.src=src;if(kind!=='img'){el.muted=true;el.loop=true;el.playsInline=true;el.onloadedmetadata=function(){el.currentTime=t};el.play();c.v[n]=el}}})}
+ else if(a==='x')scClear(i);
+ else if(a==='snd'){c.snd=!c.snd;if(c.p[0]&&c.p[0].mute){c.snd?c.p[0].unMute():c.p[0].mute()}if(c.v[0])c.v[0].muted=!c.snd}
+ else if(a==='pp'){c.on=!c.on;c.p.forEach(function(p){if(p.playVideo)c.on?p.playVideo():p.pauseVideo()});c.v.forEach(function(v){c.on?v.play():v.pause()})}}
+var G={mode:'',b:[],score:0,time:0,at:-1,timer:0,over:false};
+function gDraw(msg){all('.gc',function(n){var i=+n.getAttribute('data-act').slice(2);n.textContent=G.mode==='z'?(i===G.at?'\ud83e\udddf':''):(G.b[i]||'')});set('.gmsg',msg)}
+function gStop(){clearInterval(G.timer)}
+function gWin(p){return ['012','345','678','036','147','258','048','246'].some(function(l){return l.split('').every(function(i){return G.b[i]===p})})}
+function gPick(p){var free=[0,1,2,3,4,5,6,7,8].filter(function(i){return !G.b[i]});
+ // win if possible, else block, else random
+ for(var k=0;k<2;k++){var m=['O','X'][k];for(var j=0;j<free.length;j++){var i=free[j];G.b[i]=m;var w=gWin(m);G.b[i]='';if(w)return i}}
+ return free[Math.floor(Math.random()*free.length)]}
+function gZ(){return 'Score '+G.score+'   Time '+G.time}
+function game(a){
+ if(a==='z'){gStop();G.mode='z';G.score=0;G.time=30;var n=0;G.at=4;gDraw(gZ());
+  G.timer=setInterval(function(){if(stage.dataset.page!=='game')return;n++;if(n%2===0){G.at=Math.floor(Math.random()*9)}if(n%2===0)G.time-=1.5;
+   if(G.time<=0){gStop();G.at=-1;G.mode='';G.b=[];gDraw('Game over. Score '+G.score);return}gDraw(gZ())},750);return}
+ if(a==='x'){gStop();G.mode='x';G.b=[];G.over=false;gDraw('You are X');return}
+ var i=+a;
+ if(G.mode==='z'){if(i===G.at){G.score++;G.at=-1;gDraw(gZ())}return}
+ if(G.mode!=='x'||G.over||G.b[i])return;
+ G.b[i]='X';var msg='';
+ if(gWin('X'))msg='You win!';else if(G.b.filter(Boolean).length===9)msg='Draw';
+ else{G.b[gPick()]='O';if(gWin('O'))msg='Phone wins';else if(G.b.filter(Boolean).length===9)msg='Draw'}
+ G.over=!!msg;gDraw(msg||'Your turn')}
 function run(a){
+ if(a==='games'){page('game');mPause();return}
+ if(a.indexOf('g:')===0){game(a.slice(2));return}
+ if(a==='scr'){stage.classList.toggle('multi');if(!stage.classList.contains('multi')){scClear(0);scClear(1)}return}
+ var ms=/^s([01]):(\w+)$/.exec(a);if(ms){scAct(+ms[1],ms[2]);return}
  var m=/^(cs|pd|zm)([+-])$/.exec(a);
  if(m){var sg=m[2]==='+'?1:-1;if(m[1]==='cs')CS=cl(CS+sg*2,-300,300);else if(m[1]==='pd')PD=cl(PD+sg,-100,100);else Z=cl(Math.round((Z+sg*.02)*100)/100,.4,2.5);applyEyes();return}
  if(a==='set'){page('set');applyEyes();return}
@@ -320,6 +364,8 @@ function frame(){
  if(have){var R=camR(),T=[R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]],B;if(bed)follow(R);B=mul(T,Rref);
   var tf=css(mul(mul(B,Ry(pYaw)),Rx(pPitch))),tk=css(mul(mul(B,Ry(kYaw)),Rx(kPitch)));
   eyes.forEach(function(e){e.world.style.transform=tf;e.kw.style.transform=tk});
+  var off=Math.atan(dpx()*ps*(stage.classList.contains('full')?.675:.5)/Ppx())+Math.atan(dpx()*ps*.4/Ppx())+.04;
+  [1,-1].forEach(function(d,i){var tw=css(mul(mul(B,Ry(pYaw+d*off)),Rx(pPitch)));eyes.forEach(function(e){e.sw[i].style.transform=tw})});
   W.forEach(function(w,i){if(!w.on)return;var tw=css(mul(mul(B,Ry(w.yaw)),Rx(w.pitch)));eyes.forEach(function(e){e.ww[i].style.transform=tw})})}
  if(stage.dataset.page==='video'&&kind==='img'&&pic&&pic.naturalWidth){var k=Math.min(640/pic.naturalWidth,360/pic.naturalHeight),pw=pic.naturalWidth*k,ph=pic.naturalHeight*k;
   eyes.forEach(function(e){e.cx.fillStyle='#000';e.cx.fillRect(0,0,640,360);e.cx.drawImage(pic,(640-pw)/2,(360-ph)/2,pw,ph)})}
