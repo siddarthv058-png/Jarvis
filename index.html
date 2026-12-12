@@ -37,6 +37,17 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 .hud .brk.c{left:4%;bottom:4%;border-right:0;border-top:0}.hud .brk.d{right:4%;bottom:4%;border-left:0;border-top:0}
 @media (prefers-reduced-motion:reduce){.hud .ring.r2,.hud .sweep{animation:none}}
 #stage.off .hud{display:none}
+#stage{--d:calc(min(100vh,50vw)*var(--hs,.9))}
+.eye{clip-path:circle(calc(var(--d)/2) at 50% 50%)}
+.hud{inset:auto;left:50%;top:50%;width:var(--d);height:var(--d);translate:-50% -50%;transform:translateX(var(--shift,0px))}
+.hud::before{content:"";position:absolute;inset:0;border:2px solid var(--hud-dim);border-radius:50%}
+.hud .brk{display:none}
+.hud .ring{width:38%}.hud .ring.r2{width:24%}.hud .ring.r3{width:5%}.hud .sweep{width:38%}
+.hud .head{top:8%;font-size:calc(var(--d)*.042)}
+.hud .tr{left:50%;right:auto;translate:-50% 0;top:15%;text-align:center;font-size:calc(var(--d)*.03)}
+.hud .time{font-size:calc(var(--d)*.07)}
+.hud .tl{left:50%;top:auto;bottom:21%;translate:-50% 0;text-align:center;font-size:calc(var(--d)*.032)}
+.hud .bot{left:24%;right:24%;bottom:8%;font-size:calc(var(--d)*.034)}
 </style>
 </head>
 <body>
@@ -44,7 +55,7 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
   <h1>JARVIS VR</h1>
   <p>Live camera in split screen for a VR Box, with an Iron Man style HUD. Open this page in Chrome or Safari (not inside another app), set your phone to landscape, then start.</p>
   <label>Eye spacing: <span id="ipdv">0</span> px<input id="ipd" type="range" min="-120" max="120" value="0"></label>
-  <label>HUD size: <span id="hsv">0.75</span>x<input id="hs" type="range" min="0.5" max="1" step="0.05" value="0.75"></label>
+  <label>Circle size: <span id="hsv">0.90</span>x<input id="hs" type="range" min="0.5" max="1" step="0.05" value="0.9"></label>
   <label>Camera alignment: <span id="camv">0</span> px<input id="cam" type="range" min="-120" max="120" value="0"></label>
   <label>Zoom: <span id="zv">1.0</span>x<input id="zoom" type="range" min="1" max="2" step="0.05" value="1"></label>
   <button id="go">Start JARVIS</button>
