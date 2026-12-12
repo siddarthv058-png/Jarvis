@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Floating Screen VR</title>
-<meta name="claude:search" content="A phone web app for VR Box headsets with a Bluetooth mouse. It shows the live camera in stereo circles and places a floating home screen in the room that stays fixed as you turn your head. Drag it to move, resize it, pick and play videos with the mouse.">
+<meta name="claude:search" content="A phone web app for VR Box headsets with a Bluetooth mouse. It shows the live camera in stereo and places a floating home screen in the room that stays fixed as you turn your head. Drag it to move, resize it, pick and play videos with the mouse.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#02090d;--hud:#4df3ff;--text:#d9fcff;--warn:#ffb347}
@@ -22,7 +22,7 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 #stage{display:none;position:absolute;inset:0;flex-direction:row;background:#000;user-select:none;touch-action:none;
  --d:calc(min(100vh,50vw)*var(--hs,.9));--P:calc(100vh*var(--k,1.2)*var(--zoom,1.2))}
 #stage,#stage *{cursor:none}
-.eye{position:relative;flex:1 1 50%;overflow:hidden;background:#000;clip-path:circle(calc(var(--d)/2) at 50% 50%)}
+.eye{position:relative;flex:1 1 50%;overflow:hidden;background:#000}
 .cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translateX(var(--cshift,0px)) scale(var(--zoom,1.2))}
 .stereo{position:absolute;inset:0;perspective:var(--P);transform:translateX(var(--pd,0px))}
 .world{position:absolute;inset:0;transform-style:preserve-3d}
@@ -48,7 +48,11 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--hud);border-radius:.5em}
 .bar{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;font-size:.85em}
 .bar small{opacity:.8}
-.grip{position:absolute;right:0;bottom:0;width:2.2em;height:2.2em;background:linear-gradient(135deg,transparent 50%,rgba(77,243,255,.85) 50%)}
+.grip{position:absolute;width:2.4em;height:2.4em;border:0 solid var(--hud)}
+.grip[data-resize=tl]{left:0;top:0;border-left-width:.2em;border-top-width:.2em;border-top-left-radius:.9em}
+.grip[data-resize=tr]{right:0;top:0;border-right-width:.2em;border-top-width:.2em;border-top-right-radius:.9em}
+.grip[data-resize=bl]{left:0;bottom:0;border-left-width:.2em;border-bottom-width:.2em;border-bottom-left-radius:.9em}
+.grip[data-resize=br]{right:0;bottom:0;border-right-width:.2em;border-bottom-width:.2em;border-bottom-right-radius:.9em}
 .hv{box-shadow:inset 0 0 0 .12em var(--hud);background:rgba(77,243,255,.35)}
 .gz{box-shadow:inset 0 0 0 .12em var(--hud);background:linear-gradient(90deg,rgba(77,243,255,.5) calc(var(--p,0)*100%),rgba(255,255,255,.1) 0)}
 .ret,.cur{display:none;position:absolute;border-radius:50%;translate:-50% -50%;pointer-events:none;box-shadow:0 0 6px #000}
@@ -60,10 +64,9 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 <body>
 <div id="start">
   <h1>Floating Screen VR</h1>
-  <p>A floating screen in your room, controlled with a Bluetooth mouse. Left click presses buttons. Drag the left sidebar to move the screen, drag the corner to resize, or use the wheel. Right click brings it back in front. Open in Chrome, landscape.</p>
+  <p>A floating screen in your room, controlled with a Bluetooth mouse. Left click presses buttons. Drag the left sidebar to move the screen, drag any corner to resize like a window, or use the wheel. Right click brings it back in front. Open in Chrome, landscape.</p>
   <label>Add videos from your phone<input id="vf" type="file" accept="video/*" multiple></label>
   <label class="row"><input id="gzc" type="checkbox"> Also select by looking (gaze)</label>
-  <label><span>Circle size: <b>0.9</b>x</span><input id="hs" type="range" min="0.5" max="1" step="0.05" value="0.9"></label>
   <label><span>Camera alignment: <b>0</b> px</span><input id="cam" type="range" min="-120" max="120" value="0"></label>
   <label><span>Zoom: <b>1.2</b>x</span><input id="zoom" type="range" min="1" max="2" step="0.05" value="1.2"></label>
   <label><span>Screen size: <b>0.8</b>x</span><input id="ps" type="range" min="0.3" max="1.5" step="0.05" value="0.8"></label>
@@ -82,7 +85,7 @@ var PANEL='<div class="panel"><div class="side" data-drag><b>JARVIS</b><small>dr
 '<div class="main"><div class="page p-home"><div class="clock">--:--</div><div class="date"></div><div class="tiles"><div class="tile" data-act="lib">Videos<small class="vc">0 videos</small></div><div class="tile">Battery<small class="bat">--</small></div><div class="tile" data-act="recenter">Recenter<small>bring back in front</small></div></div></div>'+
 '<div class="page p-lib"><div class="clock sm">Videos</div><div class="list"></div><div class="bar"><div class="btn" data-act="add">Add videos</div><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-video"><canvas width="640" height="360"></canvas><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="lib">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><small class="tm"></small></div></div></div>'+
-'<i class="grip" data-resize></i></div>';
+'<i class="grip" data-resize="tl"></i><i class="grip" data-resize="tr"></i><i class="grip" data-resize="bl"></i><i class="grip" data-resize="br"></i></div>';
 var eyes=[];
 for(var i=0;i<2;i++){var e=document.createElement('div');e.className='eye';
  e.innerHTML='<video class="cam" playsinline muted autoplay></video><div class="stereo"><div class="world">'+PANEL+'</div></div><i class="ret"></i><i class="cur"></i>';
@@ -134,26 +137,27 @@ function frame(){
   eyes.forEach(function(e){e.cx.fillStyle='#000';e.cx.fillRect(0,0,640,360);e.cx.drawImage(vid,(640-w)/2,(360-h)/2,w,h)})}
  requestAnimationFrame(frame)}
 /* mouse: the whole phone screen maps onto one eye, cursor drawn in both eyes */
-var mx=0,my=0,drag=null;
+var mx=0,my=0,drag=null,dragC='';
 function on(){return stage.style.display==='flex'}
 function Ppx(){return innerHeight*K*Z}
 function dpx(){return Math.min(innerHeight,innerWidth/2)*HS}
 function setM(e){var nx=e.clientX/2,ny=e.clientY,d=[nx-mx,ny-my];mx=nx;my=ny;
  eyes.forEach(function(x){x.cur.style.left=mx+'px';x.cur.style.top=my+'px'});return d}
 function hit(){var el=document.elementFromPoint(mx,my);return el&&el.closest?el:null}
-function hover(){all('.hv',function(x){x.classList.remove('hv')});var el=hit(),a=el&&el.closest('[data-act]');
- if(a)all('[data-act="'+a.getAttribute('data-act')+'"]',function(x){x.classList.add('hv')})}
+function hover(){all('.hv',function(x){x.classList.remove('hv')});var el=hit(),a=el&&el.closest('[data-act],[data-resize]');
+ if(a){var k=a.hasAttribute('data-act')?'data-act':'data-resize';all('['+k+'="'+a.getAttribute(k)+'"]',function(x){x.classList.add('hv')})}}
 function seek(){var r=eyes[0].el.querySelector('.seek').getBoundingClientRect();
  if(vid.duration)vid.currentTime=vid.duration*Math.max(0,Math.min(1,(mx-r.left)/r.width))}
 document.addEventListener('pointermove',function(e){if(!on()||e.pointerType==='touch')return;stage.classList.add('mouse');var d=setM(e);
  if(drag==='move'){pYaw-=d[0]/Ppx();pPitch=Math.max(-1,Math.min(1,pPitch-d[1]/Ppx()))}
- else if(drag==='size'){ps=Math.max(.3,Math.min(1.5,ps+2*d[0]/dpx()));stage.style.setProperty('--ps',ps)}
+ else if(drag==='size'){var sx=/r/.test(dragC)?1:-1,sy=/b/.test(dragC)?1:-1,dw=(sx*d[0]+sy*d[1]*16/9)/2,np=Math.max(.3,Math.min(1.5,ps+dw/dpx())),aw=(np-ps)*dpx();
+  ps=np;stage.style.setProperty('--ps',ps);pYaw-=sx*aw/2/Ppx();pPitch-=sy*aw*9/16/2/Ppx()}
  else if(drag==='seek')seek();else hover()},true);
 document.addEventListener('pointerdown',function(e){if(!on()||e.pointerType==='touch'||e.button!==0)return;stage.classList.add('mouse');setM(e);
  var el=hit();if(!el)return;var a=el.closest('[data-act]');
  if(a){run(a.getAttribute('data-act'));return}
  if(el.closest('[data-seek]')){drag='seek';seek()}
- else if(el.closest('[data-resize]'))drag='size';
+ else if(el.closest('[data-resize]')){drag='size';dragC=el.closest('[data-resize]').getAttribute('data-resize')}
  else if(el.closest('[data-drag]'))drag='move'},true);
 document.addEventListener('pointerup',function(){drag=null},true);
 document.addEventListener('wheel',function(e){if(!on())return;e.preventDefault();size(-e.deltaY*.001)},{passive:false});
@@ -168,7 +172,7 @@ $('go').onclick=async function(){
  try{var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
   all('video.cam',function(v){v.srcObject=s;v.play()})}
  catch(e){err.textContent='Camera error: '+(e&&e.name||'unknown')+'. Allow camera access and open the page directly in Chrome.';return}
- HS=+$('hs').value;K=+$('k').value;Z=+$('zoom').value;ps=+$('ps').value;
+ HS=1;K=+$('k').value;Z=+$('zoom').value;ps=+$('ps').value;
  stage.style.setProperty('--hs',HS);stage.style.setProperty('--k',K);stage.style.setProperty('--zoom',Z);stage.style.setProperty('--ps',ps);
  var pd=+$('pd').value,cs=+$('cam').value/2;
  eyes[0].el.style.setProperty('--pd',pd+'px');eyes[1].el.style.setProperty('--pd',(-pd)+'px');
