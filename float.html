@@ -117,11 +117,16 @@ textarea{background:#06141a;color:var(--text);border:1px solid #1d4a54;border-ra
 #stage[data-page=game] .p-game{display:flex}
 .gg{flex:1;min-height:0;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:.4em}
 .gc{display:flex;align-items:center;justify-content:center;font-size:2em;padding:0;min-height:0}
+.fps{display:none;width:100%;height:0;flex:1;min-height:0;object-fit:contain}
+.p-game.f3 .fps{display:block}.p-game.f3 .gg{display:none}
+#stage.full[data-page=game] .panel{width:calc(var(--d)*var(--ps,.8)*1.35)}
+#stage.full[data-page=game] .side,#stage.full[data-page=game] .grip{display:none}
+.cam,.yt iframe,.sbody iframe,.sbody video{opacity:.99}
 </style>
 </head>
 <body>
 <div id="start">
-  <h1>Floating Screen VR</h1><small style="color:#9fd9df">build: hands-6</small>
+  <h1>Floating Screen VR</h1><small style="color:#9fd9df">build: hands-8</small>
   <p>A floating screen in your room, controlled with a Bluetooth mouse. Left click presses buttons. Drag the left sidebar to move the screen, drag any corner to resize like a window, or use the wheel. Right click brings it back in front. Open in Chrome, landscape.</p>
   <label>Choose videos and photos (select all before wearing the VR box)<input id="vf" type="file" accept="video/*,image/*" multiple></label>
   <label>3D model (.glb, optional)<input id="mf" type="file"></label>
@@ -149,7 +154,7 @@ var PANEL='<div class="panel"><div class="side" data-drag><b>JARVIS</b><div clas
 '<div class="page p-yt"><div class="sbox" data-act="kb"><span class="sq">Open Keyboard and type</span></div><div class="list yres"><small>Search results appear here.</small></div><div class="bar"><div class="btn" data-act="kb">Keyboard</div><div class="btn" data-act="ytgo">Search</div><div class="btn" data-act="paste">Paste link</div><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-wg"><div class="clock sm">Widgets</div><div class="wr"><div class="btn" data-act="w:weather">Weather</div><div class="btn" data-act="w:timer">Timer</div><div class="btn" data-act="w:alarm">Alarm</div><div class="btn" data-act="w:notes">Notes</div><div class="btn" data-act="w:cal">Calendar</div></div><div class="sr"><span>Widget size</span><div class="btn" data-act="ws-">-</div><div class="btn" data-act="ws+">+</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-set"><div class="clock sm">Settings</div>'+row('Camera align','cs','sv-cs')+row('Screen depth','pd','sv-pd')+row('Zoom','zm','sv-zm').replace(/<\/div>$/,'<div class="btn" data-act="zfit">Fit</div></div>')+'<div class="sr"><span>Detect <b class="sv-det">Off</b></span><div class="btn" data-act="det">Toggle</div><span>Bed <b class="sv-bed">Off</b></span><div class="btn" data-act="bed">Toggle</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
-'<div class="page p-video"><canvas width="640" height="360"></canvas><div class="yt"><div class="ytwait">Ad is playing. Please wait...</div></div><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="back">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><div class="btn" data-act="save">Save</div><div class="btn" data-act="v3d">3D: Off</div><div class="btn" data-act="full">Full</div><small class="tm"></small></div></div><div class="page p-game"><small class="gmsg">Pick a game</small><div class="gg"><div class="btn gc" data-act="g:0"></div><div class="btn gc" data-act="g:1"></div><div class="btn gc" data-act="g:2"></div><div class="btn gc" data-act="g:3"></div><div class="btn gc" data-act="g:4"></div><div class="btn gc" data-act="g:5"></div><div class="btn gc" data-act="g:6"></div><div class="btn gc" data-act="g:7"></div><div class="btn gc" data-act="g:8"></div></div><div class="bar"><div class="btn" data-act="g:z">Zombie Hit</div><div class="btn" data-act="g:x">XO Game</div><div class="btn" data-act="home">Back</div></div></div><div class="page p-3d"><canvas width="640" height="360"></canvas><small class="m3msg"></small><div class="bar"><div class="btn" data-act="m:l">&#9664;</div><div class="btn" data-act="m:r">&#9654;</div><div class="btn" data-act="m:u">&#9650;</div><div class="btn" data-act="m:d">&#9660;</div><div class="btn" data-act="m:in">Zoom +</div><div class="btn" data-act="m:out">Zoom -</div><div class="btn" data-act="m:spin">Spin</div><div class="btn" data-act="full">Full</div><div class="btn" data-act="home">Back</div></div></div></div>'+
+'<div class="page p-video"><canvas width="640" height="360"></canvas><div class="yt"><div class="ytwait">Ad is playing. Please wait...</div></div><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="back">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><div class="btn" data-act="save">Save</div><div class="btn" data-act="v3d">3D: Off</div><div class="btn" data-act="full">Full</div><small class="tm"></small></div></div><div class="page p-game"><small class="gmsg">Pick a game</small><canvas class="fps" data-act="g:s" width="640" height="360"></canvas><div class="gg"><div class="btn gc" data-act="g:0"></div><div class="btn gc" data-act="g:1"></div><div class="btn gc" data-act="g:2"></div><div class="btn gc" data-act="g:3"></div><div class="btn gc" data-act="g:4"></div><div class="btn gc" data-act="g:5"></div><div class="btn gc" data-act="g:6"></div><div class="btn gc" data-act="g:7"></div><div class="btn gc" data-act="g:8"></div></div><div class="bar"><div class="btn" data-act="g:z">Zombie Hit</div><div class="btn" data-act="g:x">XO Game</div><div class="btn" data-act="g:f">Zombie 3D</div><div class="btn" data-act="full">Full</div><div class="btn" data-act="home">Back</div></div></div><div class="page p-3d"><canvas width="640" height="360"></canvas><small class="m3msg"></small><div class="bar"><div class="btn" data-act="m:l">&#9664;</div><div class="btn" data-act="m:r">&#9654;</div><div class="btn" data-act="m:u">&#9650;</div><div class="btn" data-act="m:d">&#9660;</div><div class="btn" data-act="m:in">Zoom +</div><div class="btn" data-act="m:out">Zoom -</div><div class="btn" data-act="m:spin">Spin</div><div class="btn" data-act="full">Full</div><div class="btn" data-act="home">Back</div></div></div></div>'+
 '<i class="grip" data-resize="tl"></i><i class="grip" data-resize="tr"></i><i class="grip" data-resize="bl"></i><i class="grip" data-resize="br"></i></div>';
 function kbdHTML(){var h='<div class="kb"><div class="kbar" data-kdrag><span class="kt">type here</span><div class="btn" data-act="ks-">-</div><div class="btn" data-act="ks+">+</div><div class="btn" data-act="kb">Close</div></div>';
  ['1234567890','qwertyuiop','asdfghjkl','zxcvbnm'].forEach(function(r){h+='<div class="kr">';r.split('').forEach(function(c){h+='<div class="key" data-key="'+c+'">'+c+'</div>'});h+='</div>'});
@@ -279,6 +284,11 @@ function gPick(p){var free=[0,1,2,3,4,5,6,7,8].filter(function(i){return !G.b[i]
  return free[Math.floor(Math.random()*free.length)]}
 function gZ(){return 'Score '+G.score+'   Time '+G.time}
 function game(a){
+ var pg=stage.querySelectorAll('.p-game');
+ if(a==='s'){var cv=eyes[0].el.querySelector('.fps'),q=cv.getBoundingClientRect(),k=Math.min(q.width/640,q.height/360);
+  window.fps.shoot((mx-q.left-q.width/2)/(320*k),-(my-q.top-q.height/2)/(180*k));return}
+ if(a==='f'){gStop();G.mode='f';pg.forEach(function(p){p.classList.add('f3')});window.fps.start();set('.gmsg','Aim and pinch. Headshots kill in one');return}
+ if(a==='z'||a==='x'){window.fps.stop();pg.forEach(function(p){p.classList.remove('f3')})}
  if(a==='z'){gStop();G.mode='z';G.score=0;G.time=30;var n=0;G.at=4;gDraw(gZ());
   G.timer=setInterval(function(){if(stage.dataset.page!=='game')return;n++;if(n%2===0){G.at=Math.floor(Math.random()*9)}if(n%2===0)G.time-=1.5;
    if(G.time<=0){gStop();G.at=-1;G.mode='';G.b=[];gDraw('Game over. Score '+G.score);return}gDraw(gZ())},750);return}
@@ -511,6 +521,50 @@ window.m3d=function(a){init();
  if(a==='m:l')ry-=.3;else if(a==='m:r')ry+=.3;else if(a==='m:u')rx-=.25;else if(a==='m:d')rx+=.25;
  else if(a==='m:in')dist=Math.max(2.5,dist-.6);else if(a==='m:out')dist=Math.min(12,dist+.6);else if(a==='m:spin')spin=!spin};
 document.getElementById('mf').onchange=function(e){file=e.target.files[0];if(R)loadFile()};
+})();
+</script>
+<script>
+// Zombie 3D: waves, headshots, per-eye stereo. Aim with the cursor, pinch or click to shoot
+(function(){
+var stage=document.getElementById('stage'),R,S,C,Z=[],on=false,loading=false,hp,score,wave,left,next,last=0,flash=0,tr,ray,ac,over;
+function lam(c,e){return new THREE.MeshLambertMaterial({color:c,emissive:e||0})}
+function box(w,h,d,m,x,y,z,p){var o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o}
+function bang(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();var n=ac.sampleRate*.15,b=ac.createBuffer(1,n,n/.15),d=b.getChannelData(0);
+ for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);var s=ac.createBufferSource();s.buffer=b;s.connect(ac.destination);s.start()}catch(e){}}
+function build(){R=new THREE.WebGLRenderer({antialias:true});R.setSize(640,360);
+ S=new THREE.Scene();S.background=new THREE.Color(0x141b2b);S.fog=new THREE.Fog(0x141b2b,6,34);
+ C=new THREE.PerspectiveCamera(60,16/9,.1,80);ray=new THREE.Raycaster();
+ S.add(new THREE.HemisphereLight(0x9db8e0,0x2a2418,1));var m=new THREE.DirectionalLight(0xbfd0ff,.6);m.position.set(3,8,2);S.add(m);
+ box(12,.1,60,lam(0x2f3236),0,-.05,-25,S);
+ for(var z=-2;z>-40;z-=5)[-1,1].forEach(function(s){var h=3+Math.random()*4;box(2,h,4,lam(0x45363c),s*6.5,h/2,z,S);box(.05,.6,.8,lam(0,0xffb050),s*5.48,1.8,z,S);box(.05,.3,2,lam(0xd8d8c0),0,.01,z,S)});
+ var o=new THREE.Mesh(new THREE.SphereGeometry(1.5,24,16),new THREE.MeshBasicMaterial({color:0xe8eecc,fog:false}));o.position.set(8,13,-45);S.add(o);
+ tr=new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]),new THREE.LineBasicMaterial({color:0xffe08a}));tr.frustumCulled=false;S.add(tr)}
+function spawn(){var g=new THREE.Group(),skin=lam(0x8fbf6a),shirt=lam([0x4d5c45,0x5a3d4a,0x3d4a66][wave%3]),dark=lam(0x2c3038),eye=lam(0,0xff2010);
+ box(.6,.75,.35,shirt,0,1.05,0,g);box(.42,.42,.42,skin,0,1.66,0,g).name='head';[-1,1].forEach(function(s){box(.08,.06,.02,eye,s*.1,1.71,.22,g).name='head';box(.15,.15,.7,skin,s*.39,1.3,.35,g)});
+ g.legs=[-1,1].map(function(s){var p=new THREE.Group();p.position.set(s*.17,.7,0);box(.22,.7,.22,dark,0,-.35,0,p);g.add(p);return p});
+ g.position.set((Math.random()-.5)*8,0,-20-Math.random()*8);g.hp=2;g.v=.7+wave*.2+Math.random()*.5;S.add(g);Z.push(g)}
+function reset(){Z.forEach(function(z){S.remove(z)});Z=[];hp=100;score=0;wave=1;left=5;next=0;over=false}
+function loop(t){requestAnimationFrame(loop);var dt=Math.min((t-last)/1000,.05);last=t;
+ if(!on||stage.dataset.page!=='game')return;
+ if(!over){next-=dt;if(left>0&&next<0){spawn();left--;next=Math.max(.6,2-wave*.2)}
+  if(!left&&!Z.length){wave++;left=4+wave*2;next=2;hp=Math.min(100,hp+20)}
+  Z.forEach(function(z){var p=z.position,d=Math.hypot(p.x,p.z-1);z.rotation.y=Math.atan2(-p.x,1-p.z);
+   if(d>1.8){p.x-=p.x/d*z.v*dt;p.z-=(p.z-1)/d*z.v*dt;z.legs.forEach(function(l,i){l.rotation.x=Math.sin(t*.006*z.v+i*Math.PI)*.6})}else hp-=12*dt});
+  if(hp<=0){hp=0;over=true}}
+ flash-=dt;tr.visible=flash>0;
+ stage.querySelectorAll('.fps').forEach(function(cv,i){C.position.set(i?.05:-.05,1.6,1);R.render(S,C);var x=cv.getContext('2d');x.drawImage(R.domElement,0,0,640,360);
+  x.fillStyle='#fff';x.font='bold 20px sans-serif';x.textAlign='left';x.fillText('Wave '+wave+'   Score '+score,12,26);
+  x.fillStyle='#400';x.fillRect(12,336,200,12);x.fillStyle=hp>35?'#5dff9a':'#ff5040';x.fillRect(12,336,hp*2,12);
+  if(over){x.textAlign='center';x.fillStyle='#fff';x.font='bold 36px sans-serif';x.fillText('Game over',320,160);x.font='20px sans-serif';x.fillText('Score '+score+'. Pinch to play again',320,196)}})}
+function shoot(nx,ny){if(over){reset();return}
+ bang();flash=.07;S.updateMatrixWorld();C.position.set(0,1.6,1);C.updateMatrixWorld();ray.setFromCamera({x:nx,y:ny},C);
+ var h=ray.intersectObjects(Z,true)[0],end=h?h.point:ray.ray.at(30,new THREE.Vector3());
+ tr.geometry.setFromPoints([new THREE.Vector3(.25,1.3,.3),end]);
+ if(!h)return;var z=h.object;while(z.parent!==S)z=z.parent;var head=h.object.name==='head';z.hp-=head?2:1;z.position.z-=.3;
+ if(z.hp<=0){S.remove(z);Z.splice(Z.indexOf(z),1);score+=head?25:10}}
+function load(){if(loading)return;loading=true;var s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
+ s.onload=function(){build();reset();requestAnimationFrame(loop)};s.onerror=function(){loading=false;s.remove()};if(window.THREE)s.onload();else document.head.appendChild(s)}
+window.fps={start:function(){on=true;if(R)reset();else load()},stop:function(){on=false},shoot:function(x,y){if(R&&on)shoot(x,y)}};
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script>
