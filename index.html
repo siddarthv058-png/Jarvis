@@ -21,7 +21,7 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
 #stage{display:none;position:absolute;inset:0;flex-direction:row;background:#000}
 .eye{position:relative;flex:1 1 50%;overflow:hidden;background:#000}
 .eye video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translateX(var(--cshift,0px)) scale(var(--zoom,1))}
-.hud{position:absolute;inset:0;transform:translateX(var(--shift,0px));font-weight:500;color:var(--hud);text-shadow:0 0 6px rgba(77,243,255,.7)}
+.hud{position:absolute;inset:0;transform:translateX(var(--shift,0px)) scale(var(--hs,.75));font-weight:500;color:var(--hud);text-shadow:0 0 6px rgba(77,243,255,.7)}
 .hud .ring{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;translate:-50% -50%;border:1.5px solid var(--hud-dim);border-radius:50%}
 .hud .ring.r2{width:30%;border-style:dashed;animation:spin 14s linear infinite}
 .hud .ring.r3{width:6%;border-color:var(--hud)}
@@ -44,6 +44,7 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
   <h1>JARVIS VR</h1>
   <p>Live camera in split screen for a VR Box, with an Iron Man style HUD. Open this page in Chrome or Safari (not inside another app), set your phone to landscape, then start.</p>
   <label>Eye spacing: <span id="ipdv">0</span> px<input id="ipd" type="range" min="-120" max="120" value="0"></label>
+  <label>HUD size: <span id="hsv">0.75</span>x<input id="hs" type="range" min="0.5" max="1" step="0.05" value="0.75"></label>
   <label>Camera alignment: <span id="camv">0</span> px<input id="cam" type="range" min="-120" max="120" value="0"></label>
   <label>Zoom: <span id="zv">1.0</span>x<input id="zoom" type="range" min="1" max="2" step="0.05" value="1"></label>
   <button id="go">Start JARVIS</button>
@@ -58,6 +59,7 @@ var stage=$('stage'),err=$('err');
 var ipd=$('ipd'),zoom=$('zoom');
 ipd.oninput=function(){$('ipdv').textContent=ipd.value};
 $('cam').oninput=function(){$('camv').textContent=$('cam').value};
+$('hs').oninput=function(){$('hsv').textContent=(+$('hs').value).toFixed(2)};
 zoom.oninput=function(){$('zv').textContent=(+zoom.value).toFixed(2)};
 var HUD='<div class="hud"><i class="brk a"></i><i class="brk b"></i><i class="brk c"></i><i class="brk d"></i>'+
 '<div class="sweep"></div><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>'+
@@ -94,6 +96,7 @@ $('go').onclick=async function(){
  }catch(e){err.textContent='Camera error: '+(e&&e.name||'unknown')+(window.top!==window.self?' (page is inside a frame, which blocks the camera)':'')+'. Allow camera access and open the page directly in your browser.';return}
  var sh=+ipd.value/2;
  stage.style.setProperty('--zoom',zoom.value);
+stage.style.setProperty('--hs',$('hs').value);
  var cs=+$('cam').value/2;stage.children[0].style.setProperty('--cshift',cs+'px');stage.children[1].style.setProperty('--cshift',(-cs)+'px');
  stage.children[0].querySelector('.hud').style.setProperty('--shift',(sh)+'px');
  stage.children[1].querySelector('.hud').style.setProperty('--shift',(-sh)+'px');
