@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>JARVIS VR</title>
+<meta name="claude:search" content="A phone web app for VR Box headsets. It shows the live rear camera in side-by-side stereo with an Iron Man style JARVIS HUD: clock, battery, compass, radar and voice replies. Similar to a camera passthrough or AR HUD app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#02090d;--hud:#4df3ff;--hud-dim:rgba(77,243,255,.45);--warn:#ffb347;--text:#d9fcff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:"Rajdhani","Segoe UI",system-ui,sans-serif;overflow:hidden}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:24px;max-width:520px;margin:0 auto;overflow:auto}
+#start h1{margin:0;font-size:2.4rem;letter-spacing:.12em;color:var(--hud);font-weight:600}
+#start p{margin:0;color:#9fd9df;line-height:1.4}
+label{display:flex;flex-direction:column;gap:4px;font-size:.95rem;color:#9fd9df}
+input[type=range]{width:100%;accent-color:var(--hud)}
+button{background:transparent;border:2px solid var(--hud);color:var(--hud);font:inherit;font-size:1.2rem;padding:14px;border-radius:4px;letter-spacing:.08em}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+#err{color:var(--warn);min-height:1.2em}
+#stage{display:none;position:absolute;inset:0;flex-direction:row;background:#000}
+.eye{position:relative;flex:1 1 50%;overflow:hidden;background:#000}
+.eye video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(var(--zoom,1))}
+.hud{position:absolute;inset:0;transform:translateX(var(--shift,0px));font-weight:500;color:var(--hud);text-shadow:0 0 6px rgba(77,243,255,.7)}
+.hud .ring{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;translate:-50% -50%;border:1.5px solid var(--hud-dim);border-radius:50%}
+.hud .ring.r2{width:30%;border-style:dashed;animation:spin 14s linear infinite}
+.hud .ring.r3{width:6%;border-color:var(--hud)}
+.hud .sweep{position:absolute;left:50%;top:50%;width:46%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;background:conic-gradient(from 0deg,rgba(77,243,255,.28),transparent 25%);animation:spin 3s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.hud .tl{position:absolute;left:9%;top:8%;font-size:clamp(11px,3.2vh,22px);line-height:1.25}
+.hud .tr{position:absolute;right:9%;top:8%;text-align:right;font-size:clamp(11px,3.2vh,22px);line-height:1.25}
+.hud .time{font-size:clamp(18px,7vh,44px);font-weight:600}
+.hud .bot{position:absolute;left:12%;right:12%;bottom:7%;text-align:center;font-size:clamp(11px,3.4vh,24px);min-height:2.4em}
+.hud .head{position:absolute;left:50%;top:7%;translate:-50% 0;text-align:center;font-size:clamp(12px,4vh,26px);border-bottom:2px solid var(--hud-dim);padding:0 14px 2px}
+.hud .brk{position:absolute;width:9%;height:14%;border:2px solid var(--hud-dim)}
+.hud .brk.a{left:4%;top:4%;border-right:0;border-bottom:0}.hud .brk.b{right:4%;top:4%;border-left:0;border-bottom:0}
+.hud .brk.c{left:4%;bottom:4%;border-right:0;border-top:0}.hud .brk.d{right:4%;bottom:4%;border-left:0;border-top:0}
+@media (prefers-reduced-motion:reduce){.hud .ring.r2,.hud .sweep{animation:none}}
+#stage.off .hud{display:none}
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>JARVIS VR</h1>
+  <p>Live camera in split screen for a VR Box, with an Iron Man style HUD. Open this page in Chrome or Safari (not inside another app), set your phone to landscape, then start.</p>
+  <label>Eye spacing: <span id="ipdv">0</span> px<input id="ipd" type="range" min="-60" max="60" value="0"></label>
+  <label>Zoom: <span id="zv">1.0</span>x<input id="zoom" type="range" min="1" max="2" step="0.05" value="1"></label>
+  <button id="go">Start JARVIS</button>
+  <div id="err" role="status"></div>
+  <p>Voice: say "Jarvis, time", "battery", "date" or "hello". Double-tap the screen to hide or show the HUD.</p>
+</div>
+<div id="stage"></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var stage=$('stage'),err=$('err');
+var ipd=$('ipd'),zoom=$('zoom');
+ipd.oninput=function(){$('ipdv').textContent=ipd.value};
+zoom.oninput=function(){$('zv').textContent=(+zoom.value).toFixed(2)};
+var HUD='<div class="hud"><i class="brk a"></i><i class="brk b"></i><i class="brk c"></i><i class="brk d"></i>'+
+'<div class="sweep"></div><div class="ring"></div><div class="ring r2"></div><div class="ring r3"></div>'+
+'<div class="tl">JARVIS online<br>Battery <b class="bat">--</b><br>Link <b class="net">--</b></div>'+
+'<div class="head"><b class="hd">---</b>&deg; <span class="card">N</span></div>'+
+'<div class="tr"><div class="time">--:--</div><div class="date"></div></div>'+
+'<div class="bot msg">At your service, sir.</div></div>';
+for(var i=0;i<2;i++){var e=document.createElement('div');e.className='eye';e.innerHTML='<video playsinline muted autoplay></video>'+HUD;stage.appendChild(e)}
+function all(c,fn){[].forEach.call(stage.querySelectorAll(c),fn)}
+function set(c,t){all(c,function(n){n.textContent=t})}
+var batt=null;
+function tick(){var d=new Date();
+ set('.time',d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+ set('.date',d.toLocaleDateString([],{weekday:'short',day:'numeric',month:'short'}));
+ set('.bat',batt?Math.round(batt.level*100)+'%'+(batt.charging?' +':''):'n/a');
+ set('.net',navigator.onLine?'online':'offline')}
+function say(t){set('.msg',t);try{var u=new SpeechSynthesisUtterance(t);u.rate=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function heading(h){var c=['N','NE','E','SE','S','SW','W','NW'][Math.round(h/45)%8];set('.hd',String(Math.round(h)).padStart(3,'0'));set('.card',c)}
+function onOri(ev){var h=ev.webkitCompassHeading;if(h==null&&ev.alpha!=null)h=(360-ev.alpha)%360;if(h!=null)heading(h)}
+function voice(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return;
+ var r=new SR();r.continuous=true;r.interimResults=false;r.lang='en-US';
+ r.onresult=function(e){var t=e.results[e.results.length-1][0].transcript.toLowerCase();if(t.indexOf('jarvis')<0)return;
+  var d=new Date();
+  if(/time/.test(t))say('It is '+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})+', sir.');
+  else if(/battery|power/.test(t))say(batt?'Power at '+Math.round(batt.level*100)+' percent, sir.':'Power data unavailable, sir.');
+  else if(/date|day/.test(t))say('Today is '+d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric'})+'.');
+  else say('At your service, sir.')};
+ r.onend=function(){try{r.start()}catch(e){}};try{r.start()}catch(e){}}
+$('go').onclick=async function(){
+ err.textContent='';
+ try{
+  var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  all('video',function(v){v.srcObject=s;v.play()});
+ }catch(e){err.textContent='Camera error: '+(e&&e.name||'unknown')+(window.top!==window.self?' (page is inside a frame, which blocks the camera)':'')+'. Allow camera access and open the page directly in your browser.';return}
+ var sh=+ipd.value/2;
+ stage.style.setProperty('--zoom',zoom.value);
+ stage.children[0].querySelector('.hud').style.setProperty('--shift',(sh)+'px');
+ stage.children[1].querySelector('.hud').style.setProperty('--shift',(-sh)+'px');
+ $('start').style.display='none';stage.style.display='flex';
+ try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}
+ try{await navigator.wakeLock.request('screen')}catch(e){}
+ try{if(navigator.getBattery)batt=await navigator.getBattery()}catch(e){}
+ try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+ window.addEventListener('deviceorientationabsolute',onOri,true);window.addEventListener('deviceorientation',onOri,true);
+ tick();setInterval(tick,5000);voice();
+ setTimeout(function(){say('Good day, sir. All systems online.')},400);
+};
+var last=0;stage.addEventListener('click',function(){var n=Date.now();if(n-last<350)stage.classList.toggle('off');last=n});
+})();
+</script>
+</body>
+</html>
