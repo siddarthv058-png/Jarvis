@@ -98,10 +98,10 @@ textarea{background:#06141a;color:var(--text);border:1px solid #1d4a54;border-ra
   <label>YouTube links (one per line, optional)<textarea id="yl" rows="3" placeholder="https://youtu.be/..."></textarea></label>
   <label>YouTube API key (optional, makes search reliable)<input id="yk" type="text" placeholder="paste key here"></label>
   <label><span>Camera alignment: <b>60</b> px</span><input id="cam" type="range" min="-120" max="120" value="60"></label>
-  <label><span>Zoom: <b>1</b>x (1 = full camera view)</span><input id="zoom" type="range" min="0.5" max="2" step="0.05" value="1"></label>
+  <label><span>Zoom: <b>1</b>x (1 = normal full view)</span><input id="zoom" type="range" min="0.5" max="2" step="0.05" value="1"></label>
   <label><span>Screen size: <b>0.8</b>x</span><input id="ps" type="range" min="0.3" max="1.5" step="0.05" value="0.8"></label>
   <label><span>Screen depth: <b>12</b> px</span><input id="pd" type="range" min="-60" max="60" value="12"></label>
-  <label><span>Anchor tuning: <b>1.2</b></span><input id="k" type="range" min="0.6" max="2.4" step="0.1" value="1.2"></label>
+  <label><span>Anchor tuning: <b>0.8</b></span><input id="k" type="range" min="0.4" max="2" step="0.1" value="0.8"></label>
   <button id="go">Start</button>
   <div id="err" role="status"></div>
 </div>
@@ -217,7 +217,8 @@ function mPause(){if(kind==='yt'){ytp.forEach(function(q){q.pauseVideo&&q.pauseV
 function mSeek(f){if(kind==='yt'){var t=mDur()*f;ytp.forEach(function(q){q.seekTo(t,true)})}else vid.currentTime=vid.duration*f}
 function mVol(d){if(kind==='yt'){if(ytOn())ytp[0].setVolume(cl(ytp[0].getVolume()+d*100,0,100))}else vid.volume=cl(vid.volume+d,0,1)}
 function mVolNow(){return ytOn()?ytp[0].getVolume():Math.round(vid.volume*100)}
-function goVideo(){if(s3d)run('v3d');if(stage.dataset.page!=='video')backTo=stage.dataset.page;page('video')}
+function set3d(v){s3d=v;stage.dataset['3d']=v?'1':'0';all('[data-act="v3d"]',function(n){n.textContent='3D: '+(v?'SBS':'Off')})}
+function goVideo(){set3d(false);if(stage.dataset.page!=='video')backTo=stage.dataset.page;page('video')}
 function playYT(id,title){mPause();cur=-1;curYT={yt:id,name:title};goVideo();stage.dataset.kind='yt';kind='yt';vid.pause();ytStart(id,pos['y:'+id]||0)}
 function play(i){var v=list[i];if(!v)return;mPause();cur=i;curYT=v.yt?v:null;goVideo();stage.dataset.kind=v.yt?'yt':'file';
  if(v.yt){kind='yt';vid.pause();ytStart(v.yt,pos['y:'+v.yt]||0)}else{kind='file';vid.src=v.url;var st0=pos[v.key]||0;vid.onloadedmetadata=st0?function(){vid.currentTime=st0}:null;vid.play()}}
@@ -240,7 +241,7 @@ function run(a){
  else if(a==='more'){lp++;render()}
  else if(a==='kb')stage.classList.toggle('kbd');
  else if(a==='wg')page('wg');
- else if(a==='zfit'){var zv=eyes[0].el.querySelector('video.cam'),ze=eyes[0].el;Z=1;applyEyes()}
+ else if(a==='zfit'){var zv=eyes[0].el.querySelector('video.cam'),ze=eyes[0].el;if(zv.videoWidth){Z=1;applyEyes()}}
  else if(/^wx?:/.test(a)){var id=a.split(':')[1],w=Wf(id);w.on=!w.on;all('.wd[data-w="'+id+'"]',function(n){n.classList.toggle('on',w.on)});if(w.on&&id==='weather')weather();if(id==='cal')calR()}
  else if(a==='ws-'||a==='ws+'){wsz=cl(wsz+(a==='ws+'?.1:-.1),.5,2);stage.style.setProperty('--ws',wsz)}
  else if(a==='wref')weather();
@@ -254,7 +255,7 @@ function run(a){
  else if(a==='cp'||a==='cn'){cm=new Date(cm.getFullYear(),cm.getMonth()+(a==='cn'?1:-1),1);calR()}
  else if(a==='det'){det=!det;if(det)detOn();else all('.det',function(n){n.innerHTML=''});set('.sv-det',det?(model?'On':'loading'):'Off')}
  else if(a==='bed'){bed=!bed;if(bed){pYaw=pPitch=0;recenter()}set('.sv-bed',bed?'On':'Off')}
- else if(a==='v3d'){s3d=!s3d;stage.dataset['3d']=s3d?'1':'0';all('[data-act="v3d"]',function(n){n.textContent='3D: '+(s3d?'SBS':'Off')})}
+ else if(a==='v3d')set3d(!s3d);
  else if(a==='ks-'||a==='ks+'){ks=cl(ks+(a==='ks+'?.05:-.05),.4,1.5);stage.style.setProperty('--ks',ks)}
  else if(a==='add')$('vf').click();
  else if(a.indexOf('play:')===0)play(+a.slice(5));
@@ -275,7 +276,7 @@ function vui(){var du=mDur();if(du){var cu=mCur(),f=cu/du*100+'%';all('.fill',fu
   else if(adHold){adHold=false;a.playVideo();b.playVideo()}
   else{var s0=a.getPlayerState(),s1=b.getPlayerState();
    if(s0===1&&s1!==1)b.playVideo();else if(s0===2&&s1===1)b.pauseVideo();
-   if(s0===1&&s1===1&&Math.abs(a.getCurrentTime()-b.getCurrentTime())>.3)b.seekTo(a.getCurrentTime()+.15,true)}}catch(e){}}}
+   if(s0===1&&s1===1&&Math.abs(a.getCurrentTime()-b.getCurrentTime())>.2)b.seekTo(a.getCurrentTime()+.15,true)}}catch(e){}}}
 function Rx(t){var c=Math.cos(t),s=Math.sin(t);return[1,0,0,0,c,-s,0,s,c]}
 function Ry(t){var c=Math.cos(t),s=Math.sin(t);return[c,0,s,0,1,0,-s,0,c]}
 function Rz(t){var c=Math.cos(t),s=Math.sin(t);return[c,-s,0,s,c,0,0,0,1]}
@@ -337,7 +338,7 @@ function gaze(a){var n=performance.now();
  if(!a)return;var p=Math.max(0,Math.min(1,(n-gT)/1100));all('.gz',function(x){x.style.setProperty('--p',p)});if(p>=1){run(a);gT=n+1600}}
 $('go').onclick=async function(){
  err.textContent='';
- try{var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+ try{var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1600},height:{ideal:1200}},audio:false});
   all('video.cam',function(v){v.srcObject=s;v.play()})}
  catch(e){err.textContent='Camera error: '+(e&&e.name||'unknown')+'. Allow camera access and open the page directly in Chrome.';return}
  HS=1;K=+$('k').value;Z=+$('zoom').value;ps=+$('ps').value;
@@ -352,55 +353,6 @@ $('go').onclick=async function(){
  requestAnimationFrame(frame)};
 var last=0;stage.addEventListener('click',function(e){if(e.pointerType==='mouse')return;var n=Date.now();if(n-last<350){pYaw=pPitch=0;recenter()}last=n});
 })();
-</script>
-<script type="module">
-// Hand gestures: pinch = click / drag, fist held 1s = recenter
-const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
-const MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-const stage=document.getElementById('stage');
-let model,sx=0,sy=0,down=false,seen=false,fist=0,lastT=-1;
-const status=t=>stage.querySelectorAll('.dbg').forEach(n=>n.textContent=t);
-const send=type=>document.dispatchEvent(new PointerEvent(type,{clientX:sx*2,clientY:sy,button:0,pointerType:'hand'}));
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const release=()=>{if(down){down=false;send('pointerup')}};
-async function load(){
-  status('Hand control loading...');
-  try{
-    const m=await import(V+'/vision_bundle.mjs');
-    const files=await m.FilesetResolver.forVisionTasks(V+'/wasm');
-    model=await m.HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:MODEL,delegate:'GPU'},runningMode:'VIDEO',numHands:1});
-    status('');loop();
-  }catch(e){status('Hand control failed. Check internet and reload.')}
-}
-function loop(){
-  setTimeout(loop,50);
-  const v=stage.querySelector('video.cam');
-  if(v.readyState<2||v.currentTime===lastT)return;
-  lastT=v.currentTime;
-  const h=model.detectForVideo(v,performance.now()).landmarks[0];
-  if(!h){release();seen=false;fist=0;return}
-  // fist: all four fingertips folded towards the wrist
-  if([8,12,16,20].every(i=>dist(h[i],h[0])<dist(h[i-2],h[0]))){
-    release();
-    if(!fist)fist=Date.now();
-    else if(fist>0&&Date.now()-fist>1000){fist=-1;document.dispatchEvent(new MouseEvent('contextmenu',{cancelable:true}))}
-    return;
-  }
-  fist=0;
-  // camera pixel -> left eye pixel (same cover, zoom and alignment as the CSS)
-  const eye=stage.querySelector('.eye'),ew=eye.clientWidth,eh=eye.clientHeight;
-  const sc=Math.min(ew/v.videoWidth,eh/v.videoHeight),st=getComputedStyle(eye);
-  const Z=parseFloat(st.getPropertyValue('--zoom'))||1,shift=parseFloat(st.getPropertyValue('--cshift'))||0;
-  const x=ew/2+((h[4].x+h[8].x)/2-.5)*v.videoWidth*sc*Z+shift;
-  const y=eh/2+((h[4].y+h[8].y)/2-.5)*v.videoHeight*sc*Z;
-  if(seen){sx+=(x-sx)*.5;sy+=(y-sy)*.5}else{sx=x;sy=y;seen=true}
-  send('pointermove');
-  const size=Math.hypot((h[9].x-h[0].x)*v.videoWidth,(h[9].y-h[0].y)*v.videoHeight);
-  const gap=Math.hypot((h[4].x-h[8].x)*v.videoWidth,(h[4].y-h[8].y)*v.videoHeight)/size;
-  if(!down&&gap<.3){down=true;send('pointerdown')}
-  else if(down&&gap>.5)release();
-}
-document.getElementById('go').addEventListener('click',load,{once:true});
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script>
 </body>
