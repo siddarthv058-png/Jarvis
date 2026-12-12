@@ -99,13 +99,25 @@ textarea{background:#06141a;color:var(--text);border:1px solid #1d4a54;border-ra
 .hv{box-shadow:none;background:rgba(255,255,255,.3)}
 .grip{border-color:rgba(255,255,255,.7)}.fill{background:#fff}
 .side b,.kt,.wh b,.sr b{color:#fff}
+#stage.full[data-page=video] .panel{width:calc(var(--d)*var(--ps,.8)*1.35)}
+#stage.full[data-page=video] .side,#stage.full[data-page=video] .grip{display:none}
+#stage.full[data-page=video] .main{padding:.2em}
+#stage.full[data-page=video] .p-video{gap:.2em}
+#stage.full[data-page=video] .p-video .bar{font-size:.7em}
+#stage[data-page=m3d] .p-3d{display:flex}
+.p-3d canvas{width:100%;height:0;flex:1;min-height:0;object-fit:contain}
+.p-3d .bar{flex-wrap:wrap}
+#stage[data-page=m3d] .panel{background:transparent}
+#stage.full[data-page=m3d] .panel{width:calc(var(--d)*var(--ps,.8)*1.35)}
+#stage.full[data-page=m3d] .side{display:none}
 </style>
 </head>
 <body>
 <div id="start">
-  <h1>Floating Screen VR</h1><small style="color:#9fd9df">build: hands-2</small>
+  <h1>Floating Screen VR</h1><small style="color:#9fd9df">build: hands-4</small>
   <p>A floating screen in your room, controlled with a Bluetooth mouse. Left click presses buttons. Drag the left sidebar to move the screen, drag any corner to resize like a window, or use the wheel. Right click brings it back in front. Open in Chrome, landscape.</p>
-  <label>Add videos from your phone<input id="vf" type="file" accept="video/*" multiple></label>
+  <label>Choose videos and photos (select all before wearing the VR box)<input id="vf" type="file" accept="video/*,image/*" multiple></label>
+  <label>3D model (.glb, optional)<input id="mf" type="file"></label>
   <label>YouTube links (one per line, optional)<textarea id="yl" rows="3" placeholder="https://youtu.be/..."></textarea></label>
   <label class="row"><input id="hdc" type="checkbox" checked> Hand tracking (pinch to click, needs internet once)</label>
   <label>YouTube API key (optional, makes search reliable)<input id="yk" type="text" placeholder="paste key here"></label>
@@ -124,13 +136,13 @@ var $=function(i){return document.getElementById(i)};
 var stage=$('stage'),err=$('err'),D=Math.PI/180;
 [].forEach.call(document.querySelectorAll('input[type=range]'),function(i){var b=i.parentNode.querySelector('b');i.oninput=function(){b.textContent=i.value}});
 function row(l,c,cls){return '<div class="sr"><span>'+l+' <b class="'+cls+'"></b></span><div class="btn" data-act="'+c+'-">-</div><div class="btn" data-act="'+c+'+">+</div></div>'}
-var PANEL='<div class="panel"><div class="side" data-drag><b>JARVIS</b><div class="btn" data-act="home">Home</div><div class="btn" data-act="yt">YouTube</div><div class="btn" data-act="lib">Videos</div><div class="btn" data-act="wg">Widgets</div><div class="btn" data-act="kb">Keyboard</div><div class="btn" data-act="set">Settings</div></div>'+
-'<div class="main"><div class="page p-home"><div class="clock">--:--</div><div class="date"></div><div class="tiles"><div class="tile" data-act="lib">Videos<small class="vc">0 videos</small></div><div class="tile" data-act="hand">Hand tracking<small class="hst">Off</small></div><div class="tile" data-act="recenter">Recenter<small>bring back in front</small></div></div></div>'+
-'<div class="page p-lib"><div class="clock sm">Videos</div><div class="list"></div><div class="bar"><div class="btn" data-act="add">Add videos</div><div class="btn" data-act="more">More</div><div class="btn" data-act="home">Back</div></div></div>'+
+var PANEL='<div class="panel"><div class="side" data-drag><b>JARVIS</b><div class="btn" data-act="home">Home</div><div class="btn" data-act="yt">YouTube</div><div class="btn" data-act="lib">Videos</div><div class="btn" data-act="m3d">3D Model</div><div class="btn" data-act="wg">Widgets</div><div class="btn" data-act="kb">Keyboard</div><div class="btn" data-act="set">Settings</div></div>'+
+'<div class="main"><div class="page p-home"><div class="clock">--:--</div><div class="date"></div><div class="tiles"><div class="tile" data-act="lib">Gallery<small class="vc">0 videos</small></div><div class="tile" data-act="hand">Hand tracking<small class="hst">Off</small></div><div class="tile" data-act="recenter">Recenter<small>bring back in front</small></div></div></div>'+
+'<div class="page p-lib"><div class="clock sm">Videos</div><div class="list"></div><div class="bar"><div class="btn" data-act="add">Add files</div><div class="btn" data-act="more">More</div><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-yt"><div class="sbox" data-act="kb"><span class="sq">Open Keyboard and type</span></div><div class="list yres"><small>Search results appear here.</small></div><div class="bar"><div class="btn" data-act="kb">Keyboard</div><div class="btn" data-act="ytgo">Search</div><div class="btn" data-act="paste">Paste link</div><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-wg"><div class="clock sm">Widgets</div><div class="wr"><div class="btn" data-act="w:weather">Weather</div><div class="btn" data-act="w:timer">Timer</div><div class="btn" data-act="w:alarm">Alarm</div><div class="btn" data-act="w:notes">Notes</div><div class="btn" data-act="w:cal">Calendar</div></div><div class="sr"><span>Widget size</span><div class="btn" data-act="ws-">-</div><div class="btn" data-act="ws+">+</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
 '<div class="page p-set"><div class="clock sm">Settings</div>'+row('Camera align','cs','sv-cs')+row('Screen depth','pd','sv-pd')+row('Zoom','zm','sv-zm').replace(/<\/div>$/,'<div class="btn" data-act="zfit">Fit</div></div>')+'<div class="sr"><span>Detect <b class="sv-det">Off</b></span><div class="btn" data-act="det">Toggle</div><span>Bed <b class="sv-bed">Off</b></span><div class="btn" data-act="bed">Toggle</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
-'<div class="page p-video"><canvas width="640" height="360"></canvas><div class="yt"><div class="ytwait">Ad is playing. Please wait...</div></div><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="back">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><div class="btn" data-act="save">Save</div><div class="btn" data-act="v3d">3D: Off</div><small class="tm"></small></div></div></div>'+
+'<div class="page p-video"><canvas width="640" height="360"></canvas><div class="yt"><div class="ytwait">Ad is playing. Please wait...</div></div><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="back">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><div class="btn" data-act="save">Save</div><div class="btn" data-act="v3d">3D: Off</div><div class="btn" data-act="full">Full</div><small class="tm"></small></div></div><div class="page p-3d"><canvas width="640" height="360"></canvas><small class="m3msg"></small><div class="bar"><div class="btn" data-act="m:l">&#9664;</div><div class="btn" data-act="m:r">&#9654;</div><div class="btn" data-act="m:u">&#9650;</div><div class="btn" data-act="m:d">&#9660;</div><div class="btn" data-act="m:in">Zoom +</div><div class="btn" data-act="m:out">Zoom -</div><div class="btn" data-act="m:spin">Spin</div><div class="btn" data-act="full">Full</div><div class="btn" data-act="home">Back</div></div></div></div>'+
 '<i class="grip" data-resize="tl"></i><i class="grip" data-resize="tr"></i><i class="grip" data-resize="bl"></i><i class="grip" data-resize="br"></i></div>';
 function kbdHTML(){var h='<div class="kb"><div class="kbar" data-kdrag><span class="kt">type here</span><div class="btn" data-act="ks-">-</div><div class="btn" data-act="ks+">+</div><div class="btn" data-act="kb">Close</div></div>';
  ['1234567890','qwertyuiop','asdfghjkl','zxcvbnm'].forEach(function(r){h+='<div class="kr">';r.split('').forEach(function(c){h+='<div class="key" data-key="'+c+'">'+c+'</div>'});h+='</div>'});
@@ -187,7 +199,7 @@ function follow(R){var ang=Math.acos(cl(Rref[2]*R[2]+Rref[5]*R[5]+Rref[8]*R[8],-
 var lp=0;
 function render(){var h='',n=5,pg=Math.max(1,Math.ceil(list.length/n));if(lp>=pg)lp=0;
  list.slice(lp*n,lp*n+n).forEach(function(v,i){h+='<div class="btn" data-act="play:'+(lp*n+i)+'">'+(v.yt?'&#9654; ':'')+esc(v.name)+'</div>'});
- if(!h)h='<small>Nothing saved yet. Search YouTube or Add videos.</small>';all('.list:not(.yres)',function(x){x.innerHTML=h});set('.vc',list.length+' videos')}
+ if(!h)h='<small>Nothing saved yet. Search YouTube or Add videos.</small>';all('.list:not(.yres)',function(x){x.innerHTML=h});set('.vc',list.length+' items')}
 function lsGet(k){try{return localStorage.getItem(k)||''}catch(e){return''}}
 function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 function saveLib(){lsSet('jv_lib',JSON.stringify(list.filter(function(v){return v.yt}).map(function(v){return{yt:v.yt,name:v.name}})))}
@@ -210,7 +222,7 @@ function pasteLink(){try{navigator.clipboard.readText().then(function(t){var m=/
 function showQ(){var t=target==='notes'?notes:q;set('.kt',target==='notes'?'note: '+(t.split('\n').pop()||''):(t||'type here'));set('.sq',q||'Open Keyboard and type');set('.wn',notes||'Tap here, then type on the keyboard')}
 function typeKey(k){var t=target==='notes'?notes:q;if(k==='BS')t=t.slice(0,-1);else if(k==='CL')t='';else if(k==='EN'){if(target==='notes')t+='\n';else{ytSearch(q);return}}else if(t.length<500)t+=k;
  if(target==='notes'){notes=t;lsSet('jv_notes',t)}else q=t;showQ()}
-$('vf').onchange=function(ev){var f=ev.target.files;for(var i=0;i<f.length;i++)list.push({name:f[i].name,key:'f:'+f[i].name+':'+f[i].size,url:URL.createObjectURL(f[i])});ev.target.value='';render()};
+$('vf').onchange=function(ev){var f=ev.target.files;for(var i=0;i<f.length;i++)list.push({name:f[i].name,key:'f:'+f[i].name+':'+f[i].size,url:URL.createObjectURL(f[i]),img:/^image\//.test(f[i].type)});ev.target.value='';render()};
 $('yk').value=lsGet('jv_key');
 function page(p){stage.dataset.page=p}
 function ytStart(id,st){
@@ -222,18 +234,19 @@ function ytStart(id,st){
 function addYT(t){t.split(/\s+/).forEach(function(u){var m=/(?:v=|youtu\.be\/|embed\/|shorts\/|live\/)([A-Za-z0-9_-]{11})/.exec(u);if(!m)return;var it=addVid(m[1]);if(!it)return;
  try{fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+m[1])).then(function(r){return r.json()}).then(function(j){it.name=j.title;saveLib();render()}).catch(function(){})}catch(e){}})}
 function ytOn(){return kind==='yt'&&ytp.length===2&&ytp[0].getPlayerState&&ytp[1].getPlayerState}
-function mDur(){return ytOn()?ytp[0].getDuration():(kind==='yt'?0:vid.duration)}
+function mDur(){if(kind==='img')return 0;return ytOn()?ytp[0].getDuration():(kind==='yt'?0:vid.duration)}
 function mCur(){return ytOn()?ytp[0].getCurrentTime():(kind==='yt'?0:vid.currentTime)}
-function mToggle(){if(kind==='yt'){if(!ytOn())return;var pl=ytp[0].getPlayerState()===1;ytp.forEach(function(q){pl?q.pauseVideo():q.playVideo()})}else vid.paused?vid.play():vid.pause()}
+function mToggle(){if(kind==='img')return;if(kind==='yt'){if(!ytOn())return;var pl=ytp[0].getPlayerState()===1;ytp.forEach(function(q){pl?q.pauseVideo():q.playVideo()})}else vid.paused?vid.play():vid.pause()}
 function mPause(){if(kind==='yt'){ytp.forEach(function(q){q.pauseVideo&&q.pauseVideo()})}else vid.pause()}
-function mSeek(f){if(kind==='yt'){var t=mDur()*f;ytp.forEach(function(q){q.seekTo(t,true)})}else vid.currentTime=vid.duration*f}
+function mSeek(f){if(kind==='img')return;if(kind==='yt'){var t=mDur()*f;ytp.forEach(function(q){q.seekTo(t,true)})}else vid.currentTime=vid.duration*f}
 function mVol(d){if(kind==='yt'){if(ytOn())ytp[0].setVolume(cl(ytp[0].getVolume()+d*100,0,100))}else vid.volume=cl(vid.volume+d,0,1)}
 function mVolNow(){return ytOn()?ytp[0].getVolume():Math.round(vid.volume*100)}
 function set3d(v){s3d=v;stage.dataset['3d']=v?'1':'0';all('[data-act="v3d"]',function(n){n.textContent='3D: '+(v?'SBS':'Off')})}
 function goVideo(){set3d(false);if(stage.dataset.page!=='video')backTo=stage.dataset.page;page('video')}
 function playYT(id,title){mPause();cur=-1;curYT={yt:id,name:title};goVideo();stage.dataset.kind='yt';kind='yt';vid.pause();ytStart(id,pos['y:'+id]||0)}
+var pic=null;
 function play(i){var v=list[i];if(!v)return;mPause();cur=i;curYT=v.yt?v:null;goVideo();stage.dataset.kind=v.yt?'yt':'file';
- if(v.yt){kind='yt';vid.pause();ytStart(v.yt,pos['y:'+v.yt]||0)}else{kind='file';vid.src=v.url;var st0=pos[v.key]||0;vid.onloadedmetadata=st0?function(){vid.currentTime=st0}:null;vid.play()}}
+ if(v.yt){kind='yt';vid.pause();ytStart(v.yt,pos['y:'+v.yt]||0)}else if(v.img){kind='img';stage.dataset.kind='img';vid.pause();pic=new Image();pic.src=v.url}else{kind='file';vid.src=v.url;var st0=pos[v.key]||0;vid.onloadedmetadata=st0?function(){vid.currentTime=st0}:null;vid.play()}}
 function nav(d){if(list.length)play((cur+d+list.length)%list.length)}
 vid.onended=function(){nav(1)};
 function size(d){ps=Math.max(.3,Math.min(1.5,ps+d));stage.style.setProperty('--ps',ps)}
@@ -269,6 +282,9 @@ function run(a){
  else if(a==='det'){det=!det;if(det)detOn();else all('.det',function(n){n.innerHTML=''});set('.sv-det',det?(model?'On':'loading'):'Off')}
  else if(a==='bed'){bed=!bed;if(bed){pYaw=pPitch=0;recenter()}set('.sv-bed',bed?'On':'Off')}
  else if(a==='v3d')set3d(!s3d);
+ else if(a==='m3d'){page('m3d');mPause();window.m3d(a)}
+ else if(a.indexOf('m:')===0)window.m3d(a);
+ else if(a==='full')stage.classList.toggle('full');
  else if(a==='ks-'||a==='ks+'){ks=cl(ks+(a==='ks+'?.05:-.05),.4,1.5);stage.style.setProperty('--ks',ks)}
  else if(a==='add')$('vf').click();
  else if(a.indexOf('play:')===0)play(+a.slice(5));
@@ -305,6 +321,8 @@ function frame(){
   var tf=css(mul(mul(B,Ry(pYaw)),Rx(pPitch))),tk=css(mul(mul(B,Ry(kYaw)),Rx(kPitch)));
   eyes.forEach(function(e){e.world.style.transform=tf;e.kw.style.transform=tk});
   W.forEach(function(w,i){if(!w.on)return;var tw=css(mul(mul(B,Ry(w.yaw)),Rx(w.pitch)));eyes.forEach(function(e){e.ww[i].style.transform=tw})})}
+ if(stage.dataset.page==='video'&&kind==='img'&&pic&&pic.naturalWidth){var k=Math.min(640/pic.naturalWidth,360/pic.naturalHeight),pw=pic.naturalWidth*k,ph=pic.naturalHeight*k;
+  eyes.forEach(function(e){e.cx.fillStyle='#000';e.cx.fillRect(0,0,640,360);e.cx.drawImage(pic,(640-pw)/2,(360-ph)/2,pw,ph)})}
  if(stage.dataset.page==='video'&&kind==='file'&&vid.readyState>=2){var vw=vid.videoWidth,vh=vid.videoHeight,asp=s3d&&vw/vh>3?vw/2/vh:vw/vh,w=Math.min(640,360*asp),h=w/asp;
   eyes.forEach(function(e,i){e.cx.fillStyle='#000';e.cx.fillRect(0,0,640,360);if(s3d)e.cx.drawImage(vid,i?vw/2:0,0,vw/2,vh,(640-w)/2,(360-h)/2,w,h);else e.cx.drawImage(vid,(640-w)/2,(360-h)/2,w,h)})}
  handFrame();
@@ -411,6 +429,42 @@ $('go').onclick=async function(){
  tick();setInterval(tick,5000);setInterval(vui,250);setInterval(sec,1000);setInterval(savePos,3000);setInterval(detLoop,350);sec();
  requestAnimationFrame(frame)};
 var last=0;stage.addEventListener('click',function(e){if(e.pointerType==='mouse')return;var n=Date.now();if(n-last<350){pYaw=pPitch=0;recenter()}last=n});
+})();
+</script>
+<script>
+// 3D model viewer: built-in engine demo or a .glb file, rendered once per eye
+(function(){
+var stage=document.getElementById('stage'),R,S,C,model,pistons=[],ry=.6,rx=.35,dist=6,spin=true,busy=false,file=null;
+function add(src,ok){var s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=function(){busy=false;msg('3D load failed. Check internet.')};document.head.appendChild(s)}
+function msg(t){stage.querySelectorAll('.m3msg').forEach(function(n){n.textContent=t})}
+function mesh(g,c,x,y,z,p){var m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:c,metalness:.6,roughness:.4}));m.position.set(x,y,z);p.add(m);return m}
+function engine(){var g=new THREE.Group(),B=THREE.BoxGeometry,Y=THREE.CylinderGeometry;
+ mesh(new B(3.2,.8,1.2),0x6b7580,0,-.3,0,g);mesh(new B(3.2,.3,1.1),0xc0392b,0,1.35,0,g);
+ var sh=mesh(new Y(.12,.12,3.8,16),0xd0d0d0,0,-.55,0,g);sh.rotation.z=Math.PI/2;
+ [-1.95,1.95].forEach(function(x){mesh(new Y(.45,.45,.15,24),0x30343a,x,-.55,0,g).rotation.z=Math.PI/2});
+ for(var i=0;i<4;i++){var x=-1.2+i*.8,c=mesh(new Y(.32,.32,1,24),0x9fc7e8,x,.6,0,g);c.material.transparent=true;c.material.opacity=.3;
+  pistons.push(mesh(new Y(.27,.27,.35,24),0xe0b050,x,.6,0,g));
+  mesh(new Y(.09,.09,.7,12),0xb0b0b0,x,.1,.75,g);}
+ return g}
+function show(o){if(model)S.remove(model);var box=new THREE.Box3().setFromObject(o),c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3()),k=3.6/(Math.max(sz.x,sz.y,sz.z)||1);
+ o.scale.multiplyScalar(k);o.position.sub(c.multiplyScalar(k));model=new THREE.Group();model.add(o);S.add(model)}
+function demo(){pistons=[];show(engine());msg('Engine demo')}
+function loadFile(){if(!file)return demo();msg('Loading model...');
+ var url=URL.createObjectURL(file);new THREE.GLTFLoader().load(url,function(g){pistons=[];show(g.scene);msg(file.name)},undefined,function(){demo();msg('Could not open file. Use a .glb model')})}
+function init(){if(R||busy)return;busy=true;msg('Loading 3D...');
+ add('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js',function(){add('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js',function(){
+  R=new THREE.WebGLRenderer({alpha:true,antialias:true});R.setSize(640,360);R.outputEncoding=THREE.sRGBEncoding;
+  S=new THREE.Scene();C=new THREE.PerspectiveCamera(40,16/9,.1,100);
+  S.add(new THREE.HemisphereLight(0xffffff,0x444455,1.2));var d=new THREE.DirectionalLight(0xffffff,1);d.position.set(3,5,4);S.add(d);
+  loadFile();requestAnimationFrame(loop)})})}
+function loop(t){requestAnimationFrame(loop);if(stage.dataset.page!=='m3d'||!model)return;
+ if(spin)ry+=.01;model.rotation.set(rx,ry,0);
+ pistons.forEach(function(p,i){p.position.y=.6+.3*Math.sin(t*.006+(i%3?Math.PI:0))});
+ stage.querySelectorAll('.p-3d canvas').forEach(function(cv,i){C.position.set(i?.12:-.12,0,dist);C.lookAt(0,0,0);R.render(S,C);var x=cv.getContext('2d');x.clearRect(0,0,640,360);x.drawImage(R.domElement,0,0,640,360)})}
+window.m3d=function(a){init();
+ if(a==='m:l')ry-=.3;else if(a==='m:r')ry+=.3;else if(a==='m:u')rx-=.25;else if(a==='m:d')rx+=.25;
+ else if(a==='m:in')dist=Math.max(2.5,dist-.6);else if(a==='m:out')dist=Math.min(12,dist+.6);else if(a==='m:spin')spin=!spin};
+document.getElementById('mf').onchange=function(e){file=e.target.files[0];if(R)loadFile()};
 })();
 </script>
 <script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){})</script>
