@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Floating Screen VR</title>
+<meta name="claude:search" content="A phone web app for VR Box headsets with a Bluetooth mouse. It shows the live camera in stereo and places a floating home screen in the room that stays fixed as you turn your head. Drag it to move, resize it, pick and play videos with the mouse.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#02090d;--hud:#4df3ff;--text:#d9fcff;--warn:#ffb347}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:9px;padding:18px;max-width:520px;margin:0 auto;overflow:auto}
+#start h1{margin:0;font-size:1.7rem;letter-spacing:.08em;color:var(--hud);font-weight:600}
+#start p{margin:0;color:#9fd9df;line-height:1.35;font-size:.92rem}
+label{display:flex;flex-direction:column;gap:2px;font-size:.88rem;color:#9fd9df}
+label.row{flex-direction:row;align-items:center;gap:8px}
+input[type=range]{width:100%;accent-color:var(--hud)}
+input[type=file]{color:#9fd9df}
+button{background:transparent;border:2px solid var(--hud);color:var(--hud);font:inherit;font-size:1.15rem;padding:12px;border-radius:4px}
+button:focus-visible{outline:3px solid var(--warn);outline-offset:2px}
+#err{color:var(--warn);min-height:1.2em}
+#stage{display:none;position:absolute;inset:0;flex-direction:row;background:#000;user-select:none;touch-action:none;
+ --d:calc(min(100vh,50vw)*var(--hs,.9));--P:calc(100vh*var(--k,1.2)*var(--zoom,1.2))}
+#stage,#stage *{cursor:none}
+.eye{position:relative;flex:1 1 50%;overflow:hidden;background:#000}
+.cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:translateX(var(--cshift,0px)) scale(var(--zoom,1.2))}
+.stereo{position:absolute;inset:0;perspective:var(--P);transform:translateX(var(--pd,0px))}
+.world{position:absolute;inset:0;transform-style:preserve-3d}
+.panel{position:absolute;left:50%;top:50%;width:calc(var(--d)*var(--ps,.8));aspect-ratio:16/9;
+ transform:translate3d(-50%,-50%,calc(var(--P)*-1));font-size:calc(var(--d)*var(--ps,.8)*.03);
+ display:flex;border-radius:.9em;overflow:hidden;background:rgba(8,14,20,.92);border:.1em solid rgba(77,243,255,.55)}
+.side{width:21%;padding:.7em;display:flex;flex-direction:column;gap:.4em;background:rgba(255,255,255,.05);font-size:.85em}
+.side b{color:var(--hud);font-size:1.2em}
+.side small{opacity:.6;margin-bottom:.3em}
+.btn,.tile{border-radius:.6em;padding:.5em .7em;background:rgba(255,255,255,.09)}
+.main{flex:1;padding:.8em;min-width:0}
+.page{display:none;height:100%;flex-direction:column;gap:.5em}
+#stage[data-page=home] .p-home,#stage[data-page=lib] .p-lib,#stage[data-page=video] .p-video,#stage[data-page=set] .p-set{display:flex}
+.sr{display:flex;align-items:center;gap:.5em}.sr span{flex:1}.sr b{color:var(--hud)}.sr .btn{min-width:2.4em;text-align:center}
+.clock{font-size:2.6em;font-weight:600;line-height:1}.clock.sm{font-size:1.5em}
+.date{opacity:.75}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:.7em;flex:1}
+.tile{display:flex;flex-direction:column;justify-content:flex-end;font-size:1.1em}
+.tile small,.list small{opacity:.7;font-size:.75em}
+.list{flex:1;display:flex;flex-direction:column;gap:.35em;overflow:hidden}
+.list .btn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p-video canvas{width:100%;height:0;flex:1;min-height:0;background:#000;border-radius:.5em;object-fit:contain}
+.seek{position:relative;height:1em;border-radius:.5em;background:rgba(255,255,255,.2)}
+.fill{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--hud);border-radius:.5em}
+.bar{display:flex;flex-wrap:wrap;gap:.4em;align-items:center;font-size:.85em}
+.bar small{opacity:.8}
+.grip{position:absolute;width:2.4em;height:2.4em;border:0 solid var(--hud)}
+.grip[data-resize=tl]{left:0;top:0;border-left-width:.2em;border-top-width:.2em;border-top-left-radius:.9em}
+.grip[data-resize=tr]{right:0;top:0;border-right-width:.2em;border-top-width:.2em;border-top-right-radius:.9em}
+.grip[data-resize=bl]{left:0;bottom:0;border-left-width:.2em;border-bottom-width:.2em;border-bottom-left-radius:.9em}
+.grip[data-resize=br]{right:0;bottom:0;border-right-width:.2em;border-bottom-width:.2em;border-bottom-right-radius:.9em}
+.hv{box-shadow:inset 0 0 0 .12em var(--hud);background:rgba(77,243,255,.35)}
+.gz{box-shadow:inset 0 0 0 .12em var(--hud);background:linear-gradient(90deg,rgba(77,243,255,.5) calc(var(--p,0)*100%),rgba(255,255,255,.1) 0)}
+.ret{display:none;position:absolute;border-radius:50%;translate:-50% -50%;pointer-events:none;box-shadow:0 0 6px #000;left:50%;top:50%;width:1.2vh;height:1.2vh;min-width:9px;min-height:9px;background:#fff}
+.cur{display:none;position:absolute;left:0;top:0;width:3.2vh;min-width:20px;pointer-events:none;filter:drop-shadow(0 0 3px #000)}
+.dbg{position:absolute;left:0;right:0;bottom:1.5%;text-align:center;font-size:2vh;color:#fff;text-shadow:0 0 4px #000;pointer-events:none}
+#stage.gaze .ret,#stage.mouse .cur{display:block}
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>Floating Screen VR</h1>
+  <p>A floating screen in your room, controlled with a Bluetooth mouse. Left click presses buttons. Drag the left sidebar to move the screen, drag any corner to resize like a window, or use the wheel. Right click brings it back in front. Open in Chrome, landscape.</p>
+  <label>Add videos from your phone<input id="vf" type="file" accept="video/*" multiple></label>
+  <label class="row"><input id="gzc" type="checkbox"> Also select by looking (gaze)</label>
+  <label><span>Camera alignment: <b>0</b> px</span><input id="cam" type="range" min="-120" max="120" value="0"></label>
+  <label><span>Zoom: <b>1.2</b>x</span><input id="zoom" type="range" min="1" max="2" step="0.05" value="1.2"></label>
+  <label><span>Screen size: <b>0.8</b>x</span><input id="ps" type="range" min="0.3" max="1.5" step="0.05" value="0.8"></label>
+  <label><span>Screen depth: <b>12</b> px</span><input id="pd" type="range" min="-60" max="60" value="12"></label>
+  <label><span>Anchor tuning: <b>1.2</b></span><input id="k" type="range" min="0.6" max="2.4" step="0.1" value="1.2"></label>
+  <button id="go">Start</button>
+  <div id="err" role="status"></div>
+</div>
+<div id="stage" data-page="home"></div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var stage=$('stage'),err=$('err'),D=Math.PI/180;
+[].forEach.call(document.querySelectorAll('input[type=range]'),function(i){var b=i.parentNode.querySelector('b');i.oninput=function(){b.textContent=i.value}});
+function row(l,c,cls){return '<div class="sr"><span>'+l+' <b class="'+cls+'"></b></span><div class="btn" data-act="'+c+'-">-</div><div class="btn" data-act="'+c+'+">+</div></div>'}
+var PANEL='<div class="panel"><div class="side" data-drag><b>JARVIS</b><small>drag me to move</small><div class="btn" data-act="home">Home</div><div class="btn" data-act="lib">Videos</div><div class="btn" data-act="set">Settings</div><div class="btn" data-act="recenter">Recenter</div></div>'+
+'<div class="main"><div class="page p-home"><div class="clock">--:--</div><div class="date"></div><div class="tiles"><div class="tile" data-act="lib">Videos<small class="vc">0 videos</small></div><div class="tile">Battery<small class="bat">--</small></div><div class="tile" data-act="recenter">Recenter<small>bring back in front</small></div></div></div>'+
+'<div class="page p-lib"><div class="clock sm">Videos</div><div class="list"></div><div class="bar"><div class="btn" data-act="add">Add videos</div><div class="btn" data-act="home">Back</div></div></div>'+
+'<div class="page p-set"><div class="clock sm">Settings</div>'+row('Camera align','cs','sv-cs')+row('Screen depth','pd','sv-pd')+row('Zoom','zm','sv-zm')+'<div class="sr"><span>Screen size</span><div class="btn" data-act="smaller">-</div><div class="btn" data-act="bigger">+</div></div><div class="bar"><div class="btn" data-act="home">Back</div></div></div>'+
+'<div class="page p-video"><canvas width="640" height="360"></canvas><div class="seek" data-seek><i class="fill"></i></div><div class="bar"><div class="btn" data-act="lib">Back</div><div class="btn" data-act="prev">Prev</div><div class="btn" data-act="pp">Play/Pause</div><div class="btn" data-act="next">Next</div><div class="btn" data-act="vm">Vol -</div><div class="btn" data-act="vp">Vol +</div><small class="tm"></small></div></div></div>'+
+'<i class="grip" data-resize="tl"></i><i class="grip" data-resize="tr"></i><i class="grip" data-resize="bl"></i><i class="grip" data-resize="br"></i></div>';
+var eyes=[];
+for(var i=0;i<2;i++){var e=document.createElement('div');e.className='eye';
+ e.innerHTML='<video class="cam" playsinline muted autoplay></video><div class="stereo"><div class="world">'+PANEL+'</div></div><i class="ret"></i><svg class="cur" viewBox="0 0 13 20"><path d="M.5.5V16l4-3.8 3 6.8 2.4-1-3-6.7h5.4z" fill="#fff" stroke="#000" stroke-linejoin="round"/></svg><div class="dbg"></div>';
+ stage.appendChild(e);var cv=e.querySelector('canvas');eyes.push({el:e,world:e.querySelector('.world'),cx:cv.getContext('2d'),cur:e.querySelector('.cur'),dbg:e.querySelector('.dbg')})}
+function all(c,fn){[].forEach.call(stage.querySelectorAll(c),fn)}
+function set(c,t){all(c,function(n){n.textContent=t})}
+var vid=document.createElement('video');vid.playsInline=true;
+var list=[],cur=-1,ps=.8,K=1.2,Z=1.2,HS=.9,pYaw=0,pPitch=0,batt=null,CS=0,PD=12;
+function cl(v,a,b){return Math.max(a,Math.min(b,v))}
+function applyEyes(){eyes[0].el.style.setProperty('--pd',PD+'px');eyes[1].el.style.setProperty('--pd',(-PD)+'px');
+ eyes[0].el.style.setProperty('--cshift',(CS/2)+'px');eyes[1].el.style.setProperty('--cshift',(-CS/2)+'px');
+ stage.style.setProperty('--zoom',Z);set('.sv-cs',CS);set('.sv-pd',PD);set('.sv-zm',Z.toFixed(2))}
+function esc(s){return s.replace(/[&<>"]/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function render(){var h='';list.slice(0,6).forEach(function(v,i){h+='<div class="btn" data-act="play:'+i+'">'+esc(v.name)+'</div>'});
+ if(!h)h='<small>No videos yet. Choose Add videos.</small>';all('.list',function(n){n.innerHTML=h});set('.vc',list.length+' videos')}
+$('vf').onchange=function(ev){var f=ev.target.files;for(var i=0;i<f.length;i++)list.push({name:f[i].name,url:URL.createObjectURL(f[i])});ev.target.value='';render()};
+function page(p){stage.dataset.page=p}
+function play(i){if(!list[i])return;cur=i;vid.src=list[i].url;vid.play();page('video')}
+function nav(d){if(list.length)play((cur+d+list.length)%list.length)}
+vid.onended=function(){nav(1)};
+function size(d){ps=Math.max(.3,Math.min(1.5,ps+d));stage.style.setProperty('--ps',ps)}
+function run(a){
+ var m=/^(cs|pd|zm)([+-])$/.exec(a);
+ if(m){var sg=m[2]==='+'?1:-1;if(m[1]==='cs')CS=cl(CS+sg*2,-300,300);else if(m[1]==='pd')PD=cl(PD+sg,-100,100);else Z=cl(Math.round((Z+sg*.02)*100)/100,1,2.5);applyEyes();return}
+ if(a==='set'){page('set');applyEyes();return}
+ if(a==='home'){page('home');vid.pause()}
+ else if(a==='lib'){page('lib');vid.pause()}
+ else if(a==='add')$('vf').click();
+ else if(a.indexOf('play:')===0)play(+a.slice(5));
+ else if(a==='pp'){vid.paused?vid.play():vid.pause()}
+ else if(a==='prev')nav(-1);else if(a==='next')nav(1);
+ else if(a==='vm')vid.volume=Math.max(0,vid.volume-.1);
+ else if(a==='vp')vid.volume=Math.min(1,vid.volume+.1);
+ else if(a==='smaller')size(-.1);else if(a==='bigger')size(.1);
+ else if(a==='recenter'){pYaw=pPitch=0;recenter()}}
+function fmt(s){return Math.floor(s/60)+':'+('0'+Math.floor(s%60)).slice(-2)}
+function tick(){var d=new Date();set('.clock:not(.sm)',d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}));
+ set('.date',d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'}));
+ set('.bat',batt?Math.round(batt.level*100)+'%'+(batt.charging?' charging':''):'n/a')}
+function vui(){if(vid.duration){var f=vid.currentTime/vid.duration*100+'%';all('.fill',function(n){n.style.width=f});
+ set('.tm',fmt(vid.currentTime)+' / '+fmt(vid.duration)+'  vol '+Math.round(vid.volume*100))}}
+function Rx(t){var c=Math.cos(t),s=Math.sin(t);return[1,0,0,0,c,-s,0,s,c]}
+function Ry(t){var c=Math.cos(t),s=Math.sin(t);return[c,0,s,0,1,0,-s,0,c]}
+function Rz(t){var c=Math.cos(t),s=Math.sin(t);return[c,-s,0,s,c,0,0,0,1]}
+function mul(a,b){var r=[];for(var i=0;i<3;i++)for(var j=0;j<3;j++)r[i*3+j]=a[i*3]*b[j]+a[i*3+1]*b[3+j]+a[i*3+2]*b[6+j];return r}
+var ang={a:0,b:0,g:0},have=false,yawRef=0;
+function camR(){var o=((screen.orientation&&screen.orientation.angle)||window.orientation||0)*D;
+ return mul(mul(mul(mul(Ry(ang.a*D),Rx(ang.b*D)),Rz(-ang.g*D)),Rx(-Math.PI/2)),Rz(-o))}
+function recenter(){var R=camR();yawRef=Math.atan2(R[2],R[8])}
+window.addEventListener('deviceorientation',function(ev){if(ev.alpha==null)return;ang.a=ev.alpha;ang.b=ev.beta;ang.g=ev.gamma;if(!have){have=true;recenter()}},true);
+function frame(){
+ if(have){var R=camR(),T=[R[0],R[3],R[6],R[1],R[4],R[7],R[2],R[5],R[8]],W=mul(mul(T,Ry(yawRef+pYaw)),Rx(pPitch));
+  var m=[W[0],-W[3],W[6],0,-W[1],W[4],-W[7],0,W[2],-W[5],W[8],0,0,0,0,1],tf='translateZ(var(--P)) matrix3d('+m.join(',')+')';
+  eyes.forEach(function(e){e.world.style.transform=tf})}
+ if(stage.dataset.page==='video'&&vid.readyState>=2){var vw=vid.videoWidth,vh=vid.videoHeight,s=Math.min(640/vw,360/vh),w=vw*s,h=vh*s;
+  eyes.forEach(function(e){e.cx.fillStyle='#000';e.cx.fillRect(0,0,640,360);e.cx.drawImage(vid,(640-w)/2,(360-h)/2,w,h)})}
+ requestAnimationFrame(frame)}
+/* mouse: the whole phone screen maps onto one eye, cursor drawn in both eyes */
+var mx=0,my=0,drag=null,dragC='',rt=null;
+function on(){return stage.style.display==='flex'}
+function Ppx(){return innerHeight*K*Z}
+function dpx(){return Math.min(innerHeight,innerWidth/2)*HS}
+function setM(e){var nx=e.clientX/2,ny=e.clientY,d=[nx-mx,ny-my];mx=nx;my=ny;
+ eyes.forEach(function(x){x.cur.style.left=mx+'px';x.cur.style.top=my+'px'});return d}
+function hit(x,y){x=x==null?mx:x;y=y==null?my:y;var L=eyes[0].el,q=['[data-resize]','[data-act]','[data-seek]','[data-drag]'];
+ for(var i=0;i<q.length;i++){var n=L.querySelectorAll(q[i]),b=null,ba=1e12;
+  for(var j=0;j<n.length;j++){var r=n[j].getBoundingClientRect();if(r.width&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom&&r.width*r.height<ba){b=n[j];ba=r.width*r.height}}
+  if(b)return b}
+ return null}
+function nm(h){return h?(h.getAttribute('data-act')||h.getAttribute('data-resize')||(h.hasAttribute('data-seek')?'seek':'move')):'-'}
+function dbg(t){eyes.forEach(function(x){x.dbg.textContent=t})}
+function hover(){all('.hv',function(x){x.classList.remove('hv')});var a=hit();
+ if(a&&(a.hasAttribute('data-act')||a.hasAttribute('data-resize'))){var k=a.hasAttribute('data-act')?'data-act':'data-resize';all('['+k+'="'+a.getAttribute(k)+'"]',function(x){x.classList.add('hv')})}}
+function seek(){var r=eyes[0].el.querySelector('.seek').getBoundingClientRect();
+ if(vid.duration)vid.currentTime=vid.duration*Math.max(0,Math.min(1,(mx-r.left)/r.width))}
+document.addEventListener('pointermove',function(e){if(!on()||e.pointerType==='touch')return;stage.classList.add('mouse');var d=setM(e);dbg('mouse '+Math.round(mx)+','+Math.round(my)+' over: '+nm(hit()));
+ if(drag==='move'){pYaw-=d[0]/Ppx();pPitch=Math.max(-1,Math.min(1,pPitch-d[1]/Ppx()))}
+ else if(drag==='size'){var sx=/r/.test(dragC)?1:-1,sy=/b/.test(dragC)?1:-1,dw=(sx*d[0]+sy*d[1]*16/9)/2,np=Math.max(.3,Math.min(1.5,ps+dw/dpx())),aw=(np-ps)*dpx();
+  ps=np;stage.style.setProperty('--ps',ps);pYaw-=sx*aw/2/Ppx();pPitch-=sy*aw*9/16/2/Ppx()}
+ else if(drag==='seek')seek();else hover()},true);
+document.addEventListener('pointerdown',function(e){if(!on()||e.pointerType==='touch'||e.button!==0)return;stage.classList.add('mouse');setM(e);
+ var el=hit();dbg('click '+Math.round(mx)+','+Math.round(my)+' on: '+nm(el));if(!el)return;
+ if(el.hasAttribute('data-act')){var ac=el.getAttribute('data-act');run(ac);if(/^(cs|pd|zm)[+-]$/.test(ac)){clearInterval(rt);rt=setInterval(function(){run(ac)},80)}return}
+ if(el.hasAttribute('data-seek')){drag='seek';seek()}
+ else if(el.hasAttribute('data-resize')){drag='size';dragC=el.getAttribute('data-resize')}
+ else drag='move'},true);
+document.addEventListener('pointerup',function(){drag=null;clearInterval(rt)},true);
+document.addEventListener('pointercancel',function(){drag=null;clearInterval(rt)},true);
+document.addEventListener('wheel',function(e){if(!on())return;e.preventDefault();size(-e.deltaY*.001)},{passive:false});
+document.addEventListener('contextmenu',function(e){if(!on())return;e.preventDefault();run('recenter')});
+/* optional gaze select */
+var gAct=null,gT=0;
+function gaze(a){var n=performance.now();
+ if(a!==gAct){gAct=a;gT=n;all('.gz',function(x){x.classList.remove('gz');x.style.removeProperty('--p')});if(a)all('[data-act="'+a+'"]',function(x){x.classList.add('gz')})}
+ if(!a)return;var p=Math.max(0,Math.min(1,(n-gT)/1100));all('.gz',function(x){x.style.setProperty('--p',p)});if(p>=1){run(a);gT=n+1600}}
+$('go').onclick=async function(){
+ err.textContent='';
+ try{var s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
+  all('video.cam',function(v){v.srcObject=s;v.play()})}
+ catch(e){err.textContent='Camera error: '+(e&&e.name||'unknown')+'. Allow camera access and open the page directly in Chrome.';return}
+ HS=1;K=+$('k').value;Z=+$('zoom').value;ps=+$('ps').value;
+ stage.style.setProperty('--hs',HS);stage.style.setProperty('--k',K);stage.style.setProperty('--zoom',Z);stage.style.setProperty('--ps',ps);
+ CS=+$('cam').value;PD=+$('pd').value;applyEyes();
+ $('start').style.display='none';stage.style.display='flex';render();
+ try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}
+ try{await navigator.wakeLock.request('screen')}catch(e){}
+ try{if(navigator.getBattery)batt=await navigator.getBattery()}catch(e){}
+ try{if(window.DeviceOrientationEvent&&DeviceOrientationEvent.requestPermission)await DeviceOrientationEvent.requestPermission()}catch(e){}
+ tick();setInterval(tick,5000);setInterval(vui,250);
+ if($('gzc').checked){stage.classList.add('gaze');setInterval(function(){var h=hit(innerWidth/4,innerHeight/2);gaze(h&&h.hasAttribute('data-act')?h.getAttribute('data-act'):null)},100)}
+ requestAnimationFrame(frame)};
+var last=0;stage.addEventListener('click',function(e){if(e.pointerType==='mouse')return;var n=Date.now();if(n-last<350){pYaw=pPitch=0;recenter()}last=n});
+})();
+</script>
+</body>
+</html>
