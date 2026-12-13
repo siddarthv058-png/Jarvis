@@ -172,7 +172,7 @@ var sc=[{p:[],v:[]},{p:[],v:[]}];
 var eyes=[];
 for(var i=0;i<2;i++){var e=document.createElement('div');e.className='eye';
  e.innerHTML='<video class="cam" playsinline muted autoplay></video><div class="det"></div><canvas class="hcv"></canvas><div class="stereo"><div class="world">'+PANEL+'</div><div class="world kw">'+KBD+'</div>'+WWD+SCR+'</div><i class="hc"></i><svg class="cur" viewBox="0 0 13 20"><path d="M.5.5V16l4-3.8 3 6.8 2.4-1-3-6.7h5.4z" fill="#fff" stroke="#000" stroke-linejoin="round"/></svg><div class="dbg"></div>';
- stage.appendChild(e);var cv=e.querySelector('canvas');eyes.push({el:e,world:e.querySelector('.world'),kw:e.querySelector('.kw'),ww:[].slice.call(e.querySelectorAll('.ww')),sw:[].slice.call(e.querySelectorAll('.sw')),hcv:e.querySelector('.hcv'),hc:e.querySelector('.hc'),cx:cv.getContext('2d'),cur:e.querySelector('.cur'),dbg:e.querySelector('.dbg')})}
+ stage.appendChild(e);var cv=e.querySelector('.p-video canvas');eyes.push({el:e,world:e.querySelector('.world'),kw:e.querySelector('.kw'),ww:[].slice.call(e.querySelectorAll('.ww')),sw:[].slice.call(e.querySelectorAll('.sw')),hcv:e.querySelector('.hcv'),hc:e.querySelector('.hc'),cx:cv.getContext('2d'),cur:e.querySelector('.cur'),dbg:e.querySelector('.dbg')})}
 function all(c,fn){[].forEach.call(stage.querySelectorAll(c),fn)}
 function set(c,t){all(c,function(n){n.textContent=t})}
 var vid=document.createElement('video');vid.playsInline=true;
